@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_unified_bg_base">#FF141B2D</color>
+    <color name="ic_unified_bg_wave_1">#FF1E2D4D</color>
+    <color name="ic_unified_bg_wave_2">#FF283E6B</color>
+    <color name="ic_unified_frame_fill">#FF1C2742</color>
+    <color name="ic_unified_frame_stroke">#FF8AB4F8</color>
+    <color name="ic_unified_peak_back">#FF669DF6</color>
+    <color name="ic_unified_peak_front">#FFA8C7FA</color>
+    <color name="ic_unified_orb">#FFFAD285</color>
+    <color name="ic_unified_sparkle">#FFE8F0FE</color>
+</resources>

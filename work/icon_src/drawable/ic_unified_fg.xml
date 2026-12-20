@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Rounded Pixel Canvas Frame (inside 66dp safe zone) -->
+    <path
+        android:fillColor="@color/ic_unified_frame_fill"
+        android:strokeColor="@color/ic_unified_frame_stroke"
+        android:strokeWidth="2.8"
+        android:pathData="M36,26 L72,26 A8,8 0 0,1 80,34 L80,74 A8,8 0 0,1 72,82 L36,82 A8,8 0 0,1 28,74 L28,34 A8,8 0 0,1 36,26 Z" />
+
+    <!-- Celestial Orb / Sun (Living Universe) -->
+    <path
+        android:fillColor="@color/ic_unified_orb"
+        android:pathData="M43,43 m-5.5,0 a5.5,5.5 0 1,0 11,0 a5.5,5.5 0 1,0 -11,0" />
+
+    <!-- Live 4-point Sparkle -->
+    <path
+        android:fillColor="@color/ic_unified_sparkle"
+        android:pathData="M67,35 L68.8,40.2 L74,42 L68.8,43.8 L67,49 L65.2,43.8 L60,42 L65.2,40.2 Z" />
+
+    <!-- Back Mountain Peak (Half Dome / Horizons) -->
+    <path
+        android:fillColor="@color/ic_unified_peak_back"
+        android:pathData="M29.4,74 L48,51 L63,67 L78.6,55 L78.6,74 A6.6,6.6 0 0,1 72,80.6 L36,80.6 A6.6,6.6 0 0,1 29.4,74 Z" />
+
+    <!-- Front Layered Peak -->
+    <path
+        android:fillColor="@color/ic_unified_peak_front"
+        android:pathData="M29.4,74 L29.4,66 L41,56 L58,72 L78.6,63 L78.6,74 A6.6,6.6 0 0,1 72,80.6 L36,80.6 A6.6,6.6 0 0,1 29.4,74 Z" />
+</vector>

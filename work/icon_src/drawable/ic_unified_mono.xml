@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Monochrome outline frame for Android 13+ Material You Themed Icons -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="3.5"
+        android:pathData="M36,27 L72,27 A7,7 0 0,1 79,34 L79,74 A7,7 0 0,1 72,81 L36,81 A7,7 0 0,1 29,74 L29,34 A7,7 0 0,1 36,27 Z" />
+
+    <!-- Celestial Orb -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M43,43 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+
+    <!-- Live 4-point Sparkle -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M67,35 L68.8,40.2 L74,42 L68.8,43.8 L67,49 L65.2,43.8 L60,42 L65.2,40.2 Z" />
+
+    <!-- Layered Mountain Silhouette -->
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M30.5,73.5 L30.5,64 L44,53 L58,66 L77.5,55 L77.5,73.5 A5.5,5.5 0 0,1 72,79 L36,79 A5.5,5.5 0 0,1 30.5,73.5 Z" />
+</vector>
