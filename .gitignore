@@ -1,0 +1,17 @@
+# Binaries, keystores, and decompiled proprietary APKs
+*.apk
+*.apks
+*.xapk
+*.jks
+*.keystore
+*.dex
+*.class
+.DS_Store
+
+# Decompiled / build directories
+work/p4/
+work/p5/
+work/p6/
+work/unified/
+work/picker_classes/
+work/picker_dex/
