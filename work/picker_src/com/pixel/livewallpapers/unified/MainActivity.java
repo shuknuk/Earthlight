@@ -44,6 +44,7 @@ public class MainActivity extends Activity {
     private PixelCatalog.Generation selectedGen = null; // null == All
     private String searchQuery = "";
     private boolean searchVisible = false;
+    private String lastRenderedActiveService = null;
 
     private FrameLayout rootOverlay;
     private LinearLayout mainContainer;
@@ -104,7 +105,10 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         updatePermissionBanner();
-        renderCatalog();
+        String activeNow = getActiveWallpaperServiceName();
+        if (!activeNow.equals(lastRenderedActiveService)) {
+            renderCatalog();
+        }
     }
 
     @Override
@@ -353,6 +357,7 @@ public class MainActivity extends Activity {
         contentList.removeAllViews();
 
         String activeServiceName = getActiveWallpaperServiceName();
+        lastRenderedActiveService = activeServiceName;
         List<PixelCatalog.WallpaperEntry> filtered = new ArrayList<>();
         for (PixelCatalog.WallpaperEntry e : fullCatalog) {
             if (selectedGen != null && e.generation != selectedGen) continue;
