@@ -258,6 +258,26 @@ public class WallpaperDetailSheet extends FrameLayout {
         btnRow.addView(setBtn, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
+        // Secondary system chooser row for Samsung One UI / custom OEM pickers
+        Button chooserBtn = new Button(ctx);
+        chooserBtn.setText("Open System Live Wallpaper Chooser");
+        chooserBtn.setAllCaps(false);
+        chooserBtn.setTextColor(palette.textSecondary);
+        chooserBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        chooserBtn.setBackground(ThemePalette.roundedRect(palette.surfaceElevated, ThemePalette.dp(ctx, 14)));
+        chooserBtn.setPadding(ThemePalette.dp(ctx, 14), ThemePalette.dp(ctx, 10),
+                ThemePalette.dp(ctx, 14), ThemePalette.dp(ctx, 10));
+        chooserBtn.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                launchSystemChooser(ctx);
+            }
+        });
+        LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cLp.topMargin = ThemePalette.dp(ctx, 10);
+        body.addView(chooserBtn, cLp);
+
         sheetCard.addView(scroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
@@ -340,19 +360,50 @@ public class WallpaperDetailSheet extends FrameLayout {
     }
 
     private void launchWallpaperSetter(Context ctx, WallpaperInfo info) {
+        ComponentName comp = new ComponentName(ctx.getPackageName(), info.getServiceName());
         try {
             Intent intent = new Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER);
-            intent.putExtra(
-                    WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT,
-                    new ComponentName(ctx.getPackageName(), info.getServiceName()));
-            ctx.startActivity(intent);
-        } catch (Exception ex) {
-            try {
-                ctx.startActivity(new Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER));
-            } catch (Exception ex2) {
-                Toast.makeText(ctx, "Unable to open wallpaper setter: " + ex2.getMessage(),
-                        Toast.LENGTH_LONG).show();
+            intent.putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, comp);
+
+            // Prefer AOSP LiveWallpapersPicker if present (more reliable on Samsung One UI than Dressroom)
+            List<android.content.pm.ResolveInfo> handlers =
+                    ctx.getPackageManager().queryIntentActivities(intent, 0);
+            for (android.content.pm.ResolveInfo ri : handlers) {
+                if (ri.activityInfo != null
+                        && "com.android.wallpaper.livepicker".equals(ri.activityInfo.packageName)) {
+                    intent.setClassName(ri.activityInfo.packageName, ri.activityInfo.name);
+                    break;
+                }
             }
+            if (!handlers.isEmpty()) {
+                ctx.startActivity(intent);
+                return;
+            }
+        } catch (Exception ignored) {}
+        launchSystemChooser(ctx);
+    }
+
+    private void launchSystemChooser(Context ctx) {
+        try {
+            Intent chooser = new Intent(WallpaperManager.ACTION_LIVE_WALLPAPER_CHOOSER);
+            if (chooser.resolveActivity(ctx.getPackageManager()) != null) {
+                ctx.startActivity(chooser);
+                return;
+            }
+        } catch (Exception ignored) {}
+        try {
+            Intent gw = ctx.getPackageManager().getLaunchIntentForPackage("com.google.android.apps.wallpaper");
+            if (gw != null) {
+                ctx.startActivity(gw);
+                return;
+            }
+        } catch (Exception ignored) {}
+        try {
+            ctx.startActivity(Intent.createChooser(
+                    new Intent(Intent.ACTION_SET_WALLPAPER), "Select Live Wallpaper"));
+        } catch (Exception ex) {
+            Toast.makeText(ctx, "Unable to open wallpaper setter: " + ex.getMessage(),
+                    Toast.LENGTH_LONG).show();
         }
     }
 }
