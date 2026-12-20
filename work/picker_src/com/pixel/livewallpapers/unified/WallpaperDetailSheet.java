@@ -231,7 +231,7 @@ public class WallpaperDetailSheet extends FrameLayout {
             locBtn.setOnClickListener(new OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    openLocationPicker(ctx, entry);
+                    openLocationSettingsOrRequest(ctx);
                 }
             });
             LinearLayout.LayoutParams lLp = new LinearLayout.LayoutParams(
@@ -258,12 +258,37 @@ public class WallpaperDetailSheet extends FrameLayout {
         btnRow.addView(setBtn, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        // Secondary system chooser row for Samsung One UI / custom OEM pickers
+        // Secondary Google Wallpapers button (required on Samsung One UI) + System Chooser
+        boolean hasGoogleWallpapers = isPackageInstalled(ctx, "com.google.android.apps.wallpaper");
+        Button gwBtn = new Button(ctx);
+        gwBtn.setText(hasGoogleWallpapers
+                ? "Set via Google Wallpapers (Samsung Fix)"
+                : "Install Google Wallpapers (Required for Samsung)");
+        gwBtn.setAllCaps(false);
+        gwBtn.setTextColor(palette.textPrimary);
+        gwBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        gwBtn.setTypeface(Typeface.DEFAULT_BOLD);
+        gwBtn.setBackground(ThemePalette.roundedRect(
+                palette.surfaceElevated, ThemePalette.dp(ctx, 14),
+                ThemePalette.dp(ctx, 1), entry.generation.accentColor));
+        gwBtn.setPadding(ThemePalette.dp(ctx, 14), ThemePalette.dp(ctx, 12),
+                ThemePalette.dp(ctx, 14), ThemePalette.dp(ctx, 12));
+        gwBtn.setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openGoogleWallpapersOrPlayStore(ctx, entry.label);
+            }
+        });
+        LinearLayout.LayoutParams gwLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        gwLp.topMargin = ThemePalette.dp(ctx, 10);
+        body.addView(gwBtn, gwLp);
+
         Button chooserBtn = new Button(ctx);
         chooserBtn.setText("Open System Live Wallpaper Chooser");
         chooserBtn.setAllCaps(false);
         chooserBtn.setTextColor(palette.textSecondary);
-        chooserBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        chooserBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         chooserBtn.setBackground(ThemePalette.roundedRect(palette.surfaceElevated, ThemePalette.dp(ctx, 14)));
         chooserBtn.setPadding(ThemePalette.dp(ctx, 14), ThemePalette.dp(ctx, 10),
                 ThemePalette.dp(ctx, 14), ThemePalette.dp(ctx, 10));
@@ -275,7 +300,7 @@ public class WallpaperDetailSheet extends FrameLayout {
         });
         LinearLayout.LayoutParams cLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cLp.topMargin = ThemePalette.dp(ctx, 10);
+        cLp.topMargin = ThemePalette.dp(ctx, 8);
         body.addView(chooserBtn, cLp);
 
         sheetCard.addView(scroll, new LinearLayout.LayoutParams(
@@ -345,17 +370,69 @@ public class WallpaperDetailSheet extends FrameLayout {
         }
     }
 
-    private void openLocationPicker(Context ctx, PixelCatalog.WallpaperEntry entry) {
+    private void openLocationSettingsOrRequest(Context ctx) {
+        boolean fine = ctx.checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION)
+                == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        boolean bg = ctx.checkSelfPermission("android.permission.ACCESS_BACKGROUND_LOCATION")
+                == android.content.pm.PackageManager.PERMISSION_GRANTED;
+
+        if (!fine) {
+            if (ctx instanceof android.app.Activity) {
+                ((android.app.Activity) ctx).requestPermissions(
+                        new String[]{
+                                android.Manifest.permission.ACCESS_FINE_LOCATION,
+                                android.Manifest.permission.ACCESS_COARSE_LOCATION
+                        }, 1001);
+            }
+            return;
+        }
+        if (!bg) {
+            Toast.makeText(ctx,
+                    "Set Location permission to \"Allow all the time\" so Live Earth works on your home screen.",
+                    Toast.LENGTH_LONG).show();
+            try {
+                Intent intent = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                intent.setData(android.net.Uri.parse("package:" + ctx.getPackageName()));
+                ctx.startActivity(intent);
+            } catch (Exception ignored) {}
+            return;
+        }
+        Toast.makeText(ctx,
+                "Live Location is active (Allow all the time)! Live Earth & Weather use your live GPS.",
+                Toast.LENGTH_LONG).show();
+    }
+
+    private boolean isPackageInstalled(Context ctx, String pkg) {
         try {
-            String actName = entry.getServiceName().contains("wallpapers19")
-                    ? "com.breel.wallpapers19.location.PlacePickerActivity"
-                    : "com.google.pixel.livewallpaper.location.PlacePickerActivity";
-            Intent i = new Intent();
-            i.setClassName(ctx.getPackageName(), actName);
-            ctx.startActivity(i);
+            ctx.getPackageManager().getPackageInfo(pkg, 0);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private void openGoogleWallpapersOrPlayStore(Context ctx, String label) {
+        try {
+            Intent gw = ctx.getPackageManager().getLaunchIntentForPackage("com.google.android.apps.wallpaper");
+            if (gw != null) {
+                Toast.makeText(ctx,
+                        "Scroll down to \"Live wallpapers\" and select \"" + label + "\"",
+                        Toast.LENGTH_LONG).show();
+                ctx.startActivity(gw);
+                return;
+            }
+        } catch (Exception ignored) {}
+        try {
+            Toast.makeText(ctx,
+                    "Install Google Wallpapers, then open \"Live wallpapers\" inside it.",
+                    Toast.LENGTH_LONG).show();
+            ctx.startActivity(new Intent(Intent.ACTION_VIEW,
+                    android.net.Uri.parse("market://details?id=com.google.android.apps.wallpaper")));
         } catch (Exception ex) {
-            Toast.makeText(ctx, "Enable Location permissions above for Live Earth weather.",
-                    Toast.LENGTH_SHORT).show();
+            try {
+                ctx.startActivity(new Intent(Intent.ACTION_VIEW,
+                        android.net.Uri.parse("https://play.google.com/store/apps/details?id=com.google.android.apps.wallpaper")));
+            } catch (Exception ignored) {}
         }
     }
 
