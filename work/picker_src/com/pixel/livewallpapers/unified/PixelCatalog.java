@@ -129,32 +129,20 @@ public final class PixelCatalog {
     }
 
     private static Generation classifyGeneration(String cn) {
-        if (cn.contains("Whitehaven") || cn.contains("Kent") || cn.contains("HalfDome")
-                || cn.contains("SunsetOnBattery") || cn.contains("Moab")
-                || cn.contains("Togo") || cn.contains("Pantheon")
-                || cn.contains("EarthOrbit")) {
+        if (cn.startsWith("com.breel.geswallpapers.")) {
             return Generation.PIXEL_1;
         }
-        if (cn.contains("Canyons") || cn.contains("MarsWallpaper") || cn.contains("Windy")
-                || cn.contains("Honolulu") || cn.contains("Vesuvius") || cn.contains("Lagos")
-                || cn.contains("Uyuni") || cn.contains("MonumentValley")) {
-            return Generation.PIXEL_2;
-        }
-        if (cn.contains("SoundViz") || cn.contains("Delight") || cn.contains("Tactile")
-                || cn.contains("Miniman") || cn.contains("SurfAndTurf")
-                || cn.contains("SanFrancisco") || cn.contains("NewYork")
-                || cn.contains("EarthWallpaper") || cn.contains("MoonWallpaper")
-                || cn.contains("PlutoWallpaper") || cn.contains("Fiji")
-                || cn.contains("Mexico") || cn.contains("Utah")
-                || cn.contains("Switzerland") || cn.contains("Imprint")) {
+        if (cn.startsWith("com.breel.wallpapers18.")) {
             return Generation.PIXEL_3;
         }
-        if (cn.contains("wallpapers19") || cn.contains("Pokemon")) {
+        if (cn.startsWith("com.breel.wallpapers19.") || cn.startsWith("com.breel.wallpapers20a.")) {
             return Generation.PIXEL_4;
         }
-        if (cn.contains("wallpapers20") || cn.contains("Sundial")
-                || cn.contains("Stack") || cn.contains("Conveyor")) {
+        if (cn.startsWith("com.breel.wallpapers20.")) {
             return Generation.PIXEL_5;
+        }
+        if (cn.startsWith("com.breel.wallpapers.")) {
+            return Generation.PIXEL_2;
         }
         return Generation.PIXEL_6;
     }

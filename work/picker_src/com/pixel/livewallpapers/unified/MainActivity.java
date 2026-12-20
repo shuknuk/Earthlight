@@ -159,7 +159,7 @@ public class MainActivity extends Activity {
         left.addView(title);
 
         TextView sub = new TextView(this);
-        sub.setText("Pixel 1 – Pixel 6 • " + fullCatalog.size() + " Live Artworks");
+        sub.setText("Pixel 1 – Pixel 5 • " + fullCatalog.size() + " Live Artworks");
         sub.setTextColor(palette.textSecondary);
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
         sub.setPadding(0, dp(2), 0, 0);

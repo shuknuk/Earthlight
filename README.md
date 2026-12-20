@@ -1,46 +1,47 @@
-# Pixel Live Wallpapers (Unified Pixel 1 - Pixel 6)
+# Pixel Live Wallpapers (Unified Pixel 1 - Pixel 5)
 
-A unified, standalone Android live wallpaper setter and engine port combining official Google Pixel 1 through Pixel 6 live wallpapers into a single installable `arm64-v8a` APK for Android 10 through Android 16+ (`minSdk 29`, `targetSdk 35`).
+A unified, standalone Android live wallpaper setter and engine port combining Google Pixel 1 through Pixel 5 live wallpapers (72 wallpaper services and variations) into a single installable `arm64-v8a` APK for Android 10 through Android 16+ (`minSdk 29`, `targetSdk 35`).
 
 ## Overview
 
-- **46 Live Wallpapers** organized by debut Pixel generation (Pixel 1 through Pixel 6).
+- **72 Live Wallpaper Variations** across Pixel 1, Pixel 2, Pixel 3 (U18), Pixel 4, Pixel 4a (Eclipse), and Pixel 5, built from standalone full-asset ports rather than Play Store dynamic-feature stubs.
 - **Material You Setter UI**: Edge-to-edge dark interface with Android 12+ dynamic system colors, real-time search, generation filter pills, custom vector Pixel phone silhouettes, and async thumbnail caching.
-- **Built-in Interactive Customizer**: Binds `SliceProvider` settings directly inside the detail sheet for supported wallpapers (Doodle themes and DIY mode, Moving Shadows, Stepping Stones, Compass, Sights From The Sun, Marvelous Marble, Bloom, Spark, Burst, Groove, and more).
-- **Non-Pixel & Modern Android Compatibility**:
-  - Uses package name `com.pixel.livewallpapers.unified` and unified `ContentProvider` authorities so it installs alongside stock Pixel Live Wallpapers without conflicts.
-  - Removes the `com.google.android.feature.PIXEL_2019_EXPERIENCE` `<uses-feature>` restriction.
-  - Adds `android:exported="true"` on exported components and `POST_NOTIFICATIONS` / `ACCESS_FINE_LOCATION` runtime permission support for Live Earth weather, clouds, and sunlight.
+- **Material You Adaptive Icon**: Vector-based adaptive icon (`ic_launcher_unified`) with `values-v31` dynamic accents and an Android 13+ `<monochrome>` layer.
+- **Mali GPU and Modern Android Stability Fixes**:
+  - Upgraded all `lowp` GLSL qualifiers to `highp` across 57 shaders so modern Mali and strict OpenGL ES drivers do not fail compilation or collapse geometry.
+  - Fixed `surfandturf/composed.frag` local variable `map` shadowing `map(...)`, and fixed `sights/planet/planet.vert` `u_light` type mismatch (`mat4` to `vec3`).
+  - Set libGDX `ShaderProgram.pedantic = false` to avoid fatal runtime errors on unused uniforms.
+  - Patched `AndroidLiveWallpaperService$AndroidWallpaperEngine.onPause()` to check `app` instead of `linkedEngine`, preventing `NullPointerException` crashes on exit/switch.
+  - Isolated each Pixel generation in its own `android:process` (`:p1`, `:p2`, base `:p3`, `:p4`, `:p4a`, `:p5`) with shaded support libraries (`p1x`, `p2x`, `p4x`, `p4ax`, `p5x`) and XML layout class shading.
 
 ## Included Collections
 
-- **Pixel 1 (2016) - Live Earth & Horizons**: Whitehaven Beach, Garden (Kent), Half Dome, Horizon, Arches National Park (Moab), Shinjuku (Tokyo), Pantheon, World comes to you.
-- **Pixel 2 (2017) - Living Universe**: A walk in the clouds (Hawaii), Hidden fires (Mount Vesuvius), Calming coastline (Lagos), Hint of salt (Salar de Uyuni), Flying above (Monument Valley), Gooey, Planet red, Your whirled.
-- **Pixel 3 (2018) - Come Alive**: Groove, Bubble Up, Bloom, Spark, Burst, Pixie, Glimmer, A Drop in the Ocean, City Silhouette (San Francisco & New York), Marvelous Marble, Moon Shot, New Horizons, Tropical Voyage (Fiji), White Sands (Sonoran Desert), Bird's-Eye View (Zion), Light the Way (Schwyz).
-- **Pixel 4 (2019) - Motion & Doodle**: Doodle, Compass, Sights From The Sun, Uluru (Australia), Tarout Bay (Saudi Arabia), Garden (Leafy, Rocky, Prickly), Pokemon Sidekick.
-- **Pixel 5 (2020) - Moving Shadows & Rhythm**: Moving Shadows, Stepping Stones, Conveyor Belt.
-- **Pixel 6 (2021) - Material You & Play**: Pinball, plus the updated `arm64-v8a` Android 14 `oriole` rendering engine.
+- **Pixel 1 (2016) - Live Earth & Horizons** (`8` services): Your World (Live Earth), Whitehaven Beach, Garden (Kent), Half Dome, Horizon, Arches National Park (Moab), Shinjuku (Tokyo), Pantheon.
+- **Pixel 2 (2017) - Living Universe** (`25` variations): A walk in the clouds (Hawaii), Hidden fires (Mount Vesuvius), Calming coastline (Lagos), Hint of salt (Salar de Uyuni), Flying above (Monument Valley), Gooey (6 variants), Glimmer (6 variants), World comes to you, Planet red, Your whirled (3 variants).
+- **Pixel 3 (2018) - Come Alive** (`27` variations): Groove (3 variants), Bubble Up (3 variants), Bloom / Spark / Burst (6 Tactile variants), Pixie (3 variants), A Drop in the Ocean (3 variants), City Silhouette (San Francisco & New York), Marvelous Marble, Moon Shot, New Horizons, Tropical Voyage (Fiji), White Sands (Sonoran Desert), Bird's-Eye View (Zion), Light the Way (Schwyz).
+- **Pixel 4 & 4a (2019-2020) - Motion & Doodle** (`9` services): Doodle, Compass, Sights From The Sun, Uluru (Australia), Tarout Bay (Saudi Arabia), Garden (Leafy, Rocky, Prickly), Eclipse (Pixel 4a).
+- **Pixel 5 (2020) - Moving Shadows & Rhythm** (`3` services): Moving Shadows, Stepping Stones, Conveyor Belt.
+
+Note on Pixel 6: Pixel 6 shipped primarily with static Material You collections (`PixelWallpapers2021`), while `PixelLiveWallpaperPrebuilt` (`oriole`) is a Play Store dynamic-feature base stub (`android:enabled="false"` with color-extractor thumbnails only). It was removed in `v1.1.0` so every wallpaper included in the app has full local assets.
 
 ## Repository Structure
 
 - `work/picker_src/com/pixel/livewallpapers/unified/` - Original Java source for the Material You setter UI (`MainActivity`, `PixelCatalog`, `ThemePalette`, `PixelPhoneBadgeView`, `ThumbnailLoader`, `SliceHelper`, `WallpaperDetailSheet`).
-- `work/merge_p4_p5.py` - Script to shade colliding smali packages, remap `0x7f` resource IDs, and merge Pixel 4 and Pixel 5 resources/assets into the Pixel 6 base engine.
-- `work/fix_providers_and_authorities.py` - Script to register Pixel 4/5 `SliceProvider` and `BroadcastReceiver` components and rewrite `ContentProvider` authorities to `com.pixel.livewallpapers.unified.*`.
+- `work/icon_src/` - Vector Adaptive Icon and Material You monochrome icon XMLs.
+- `work/build_unified_v2.py` - Master script to merge the standalone Pixel 1-5 engines, shade smali and XML layout references, remap `0x7f` resource IDs, isolate assets, and apply Mali/libGDX fixes.
 
 Prebuilt APKs are not committed to the Git tree; see the **Releases** section for signed APK builds.
 
 ## Sources and Upstream Ports
 
-This project combines original UI/build tooling with assets and engines sourced from the following community ports and firmware dumps:
+This project combines original UI/build tooling with assets and engines sourced from the following community ports and research:
 
-- **Pixel 1 (`WallpapersBReel`)**: Extracted from `lscambo13/PissalWallz` (`marlin` Android 9 firmware dump).
-- **Pixel 2 & Pixel 3 (`PixelWallpapers_6.0`, `PixelWallpapers18`)**: Community ports by Pranav Pandey (XDA Developers / APKMirror).
-- **Pixel 4 (`WallpapersBReel2019`)**: Extracted from `PixelExperienceArchive/packages_apps_pixellivewallpaper` (`ten` branch).
-- **Pixel 5 (`WallpapersBReel2020`)**: Extracted from `DroidDumps/google_redfin_dump` (`redfin` Android 11 firmware dump).
-- **Pixel 6 (`PixelLiveWallpaperPrebuilt`)**: Extracted from `gm-stuffs/google_oriole_dump` (`oriole` Android 14 firmware dump).
+- **Pixel 1 (`WallpapersBReel`), Pixel 4 (`WallpapersBReel19`), Pixel 4a (`WallpapersBReel2020a`), Pixel 5 (`WallpapersBReel2020`)**: Community ports by iKirby (XDA Developers).
+- **Pixel 2 (`PixelWallpapers_6.0`) and Pixel 3 (`PixelWallpapers18` / U18)**: Community ports by Pranav Pandey (XDA Developers / APKMirror).
+- **Mali GPU and Modern Android LibGDX/Shader Fixes**: Patch methodology documented by `RodiAda/pixel-live-wallpapers-mali` (MIT).
 
 ## Licensing and Disclaimers
 
-- **Original Code**: The custom setter UI (`work/picker_src/`) and build/merge scripts (`work/*.py`) are licensed under the MIT License (see `LICENSE`).
-- **Google Proprietary Assets**: All live wallpaper rendering engines, shaders, native libraries (`libgdx.so`, `libwallpapers-breel-2018-jni.so`), artwork, and strings belong to **Google LLC** and **B-Reel**. They are not covered by the MIT License and are not hosted in the Git source tree.
+- **Original Code**: The custom setter UI (`work/picker_src/`), icon resources (`work/icon_src/`), and build/merge scripts (`work/*.py`) are licensed under the MIT License (see `LICENSE`).
+- **Google Proprietary Assets**: All live wallpaper rendering engines, shaders, native libraries (`libgdx.so`, `libgeswallpapers-jni.so`, `libwallpapers-breel-jni.so`, `libwallpapers-breel-2018-jni.so`), artwork, and strings belong to **Google LLC** and **B-Reel**. They are not covered by the MIT License and are not hosted in the Git source tree.
 - **No Affiliation**: This project is an independent, non-commercial community port for personal and educational use. It is not affiliated with, endorsed by, or supported by Google LLC.
