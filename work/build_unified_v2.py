@@ -273,7 +273,7 @@ def prepare_base_from_p3():
     shutil.copy2(os.path.join(P5, "lib/arm64-v8a/libgdx.so"), os.path.join(lib_root, "arm64-v8a/libgdx.so"))
     shutil.copy2(os.path.join(P1, "lib/arm64-v8a/libgeswallpapers-jni.so"), os.path.join(lib_root, "arm64-v8a/libgeswallpapers-jni.so"))
 
-    # Replace com/badlogic/gdx in UNIFIED with p5_ik's newer unobfuscated libGDX
+    # Replace com/badlogic/gdx in UNIFIED with p5_ik's newer unobfuscated libGDX in its own dex folder
     for sdir in glob.glob(os.path.join(UNIFIED, "smali*")):
         gdx_dir = os.path.join(sdir, "com/badlogic/gdx")
         if os.path.isdir(gdx_dir):
@@ -281,7 +281,7 @@ def prepare_base_from_p3():
     for sdir in glob.glob(os.path.join(P5, "smali*")):
         src_gdx = os.path.join(sdir, "com/badlogic/gdx")
         if os.path.isdir(src_gdx):
-            shutil.copytree(src_gdx, os.path.join(UNIFIED, "smali/com/badlogic/gdx"), dirs_exist_ok=True)
+            shutil.copytree(src_gdx, os.path.join(UNIFIED, "smali_classes12/com/badlogic/gdx"), dirs_exist_ok=True)
 
     # Fix androidprv decode artifact in p3/res/xml/*.xml
     for xf in glob.glob(os.path.join(UNIFIED, "res/xml/*.xml")):
