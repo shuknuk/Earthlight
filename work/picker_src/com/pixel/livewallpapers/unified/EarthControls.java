@@ -1,6 +1,13 @@
 package com.pixel.livewallpapers.unified;
 
 import android.content.Context;
+import android.app.Activity;
+import android.location.LocationManager;
+import android.location.LocationListener;
+import android.location.Location;
+import android.os.*;
+import android.Manifest;
+import android.content.pm.PackageManager;
 import android.content.SharedPreferences;
 import android.graphics.BitmapFactory;
 import android.widget.*;
@@ -27,9 +34,24 @@ final class EarthControls {
         SharedPreferences settings = prefs(ctx);
         TextView weather = new TextView(ctx);
         weather.setTextColor(0xffbfe6ea);
-        Spinner city = choice(body, cities, settings.getInt("city", 0));
+        Spinner city = choice(body, options(settings), settings.getInt("city", 0));
         Spinner motion = choice(body, new String[]{"Your Location", "Orbit · 10 min", "Orbit · 20 min", "Orbit · 60 min"}, settings.getInt("motion", 0));
+        Button locate = new Button(ctx);
+        locate.setAllCaps(false);
+        locate.setText("Use device location · approximate weather");
+        body.addView(locate);
         body.addView(weather);
+        locate.setOnClickListener(v -> {
+            MainActivity activity = (MainActivity)ctx;
+            Runnable start = () -> locate(activity, city, weather);
+            if (ctx.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                start.run();
+            } else {
+                activity.earthPermission = start;
+                activity.requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION}, 901);
+            }
+        });
         city.setOnItemSelectedListener(selection(i -> {
             settings.edit().putInt("city", i).apply();
             weather.setText(settings.getString("forecast"+i, "Loading Open-Meteo forecast…"));
@@ -42,6 +64,60 @@ final class EarthControls {
             });
         }));
         motion.setOnItemSelectedListener(selection(i -> settings.edit().putInt("motion", i).apply()));
+    }
+
+    static double latitude(SharedPreferences p, int index) {
+        return index == cities.length ? p.getFloat("latitude",0) : lat[index];
+    }
+
+    static double longitude(SharedPreferences p, int index) {
+        return index == cities.length ? p.getFloat("longitude",0) : lon[index];
+    }
+
+    private static String[] options(SharedPreferences p) {
+        if (!p.contains("latitude")) return cities;
+        String[] labels = java.util.Arrays.copyOf(cities,cities.length+1);
+        labels[cities.length] = "Device location · last fix";
+        return labels;
+    }
+
+    private static void locate(Activity ctx, Spinner city, TextView weather) {
+        LocationManager manager = ctx.getSystemService(LocationManager.class);
+        Handler handler = new Handler(Looper.getMainLooper());
+        weather.setText("Finding your location…");
+        class Fix implements LocationListener, Runnable {
+            boolean done;
+            public void run() {
+                if (done) return;
+                done = true;
+                manager.removeUpdates(this);
+                weather.setText("Location unavailable. Choose a city or retry.");
+            }
+            public void onLocationChanged(Location location) {
+                if (done) return;
+                done = true;
+                handler.removeCallbacks(this);
+                manager.removeUpdates(this);
+                if (!city.isAttachedToWindow()) return;
+                SharedPreferences p = prefs(ctx);
+                p.edit().putFloat("latitude", Math.round(location.getLatitude()*10)/10f)
+                        .putFloat("longitude", Math.round(location.getLongitude()*10)/10f)
+                        .putInt("city",cities.length).remove("updated"+cities.length)
+                        .remove("forecast"+cities.length).apply();
+                city.setAdapter(new ArrayAdapter<>(city.getContext(),android.R.layout.simple_spinner_dropdown_item,options(p)));
+                city.setSelection(cities.length);
+            }
+            public void onProviderEnabled(String provider) {}
+            public void onProviderDisabled(String provider) {}
+            public void onStatusChanged(String provider,int status,Bundle extras) {}
+        }
+        Fix fix = new Fix();
+        handler.postDelayed(fix,20000);
+        for (String provider : new String[]{"fused","gps","network"}) {
+            try {
+                if (manager.isProviderEnabled(provider)) manager.requestLocationUpdates(provider,0,0,fix);
+            } catch (SecurityException | IllegalArgumentException ignored) { }
+        }
     }
 
     private static Spinner choice(LinearLayout parent, String[] items, int index) {
@@ -81,7 +157,7 @@ final class EarthControls {
         long now = System.currentTimeMillis();
         if (now - prefs.getLong("updated"+i, 0) >= 3600000) {
             try {
-                String url = "https://api.open-meteo.com/v1/forecast?latitude="+lat[i]+"&longitude="+lon[i]
+                String url = "https://api.open-meteo.com/v1/forecast?latitude="+latitude(prefs,i)+"&longitude="+longitude(prefs,i)
                         +"&hourly=precipitation_probability,cloud_cover&forecast_hours=6";
                 JSONObject data = new JSONObject(new String(download(url, 65536), "UTF-8")).getJSONObject("hourly");
                 JSONArray rain = data.getJSONArray("precipitation_probability");
@@ -92,17 +168,23 @@ final class EarthControls {
                 prefs.edit().putLong("updated"+i, now).putString("forecast"+i, report).apply();
             } catch (IOException | JSONException e) { android.util.Log.w("Earth", "Forecast unavailable", e); }
         }
-        File file = new File(ctx.getFilesDir(), "clouds.jpg");
-        if (now - file.lastModified() < 10800000) return;
+        updateMap(ctx, "storms.png", 900000, "https://nowcoast.noaa.gov/geoserver/observations/lightning_detection/ows?service=WMS&version=1.1.1&request=GetMap&layers=lightning_detection:ldn_lightning_strike_density&styles=&srs=EPSG:4326&bbox=-180,-90,180,90&width=2048&height=1024&format=image/png&transparent=true");
+        updateMap(ctx, "clouds.jpg", 10800000, "https://clouds.matteason.co.uk/images/2048x1024/clouds.jpg");
+    }
+
+    private static void updateMap(Context ctx, String name, long interval, String url) {
+        long now = System.currentTimeMillis();
+        File file = new File(ctx.getFilesDir(), name);
+        if (now - file.lastModified() < interval) return;
         try {
-            byte[] image = download("https://clouds.matteason.co.uk/images/2048x1024/clouds.jpg", 4000000);
+            byte[] image = download(url, 4000000);
             BitmapFactory.Options options = new BitmapFactory.Options();
             options.inJustDecodeBounds = true;
             BitmapFactory.decodeByteArray(image, 0, image.length, options);
-            if (options.outWidth != Globe.WIDTH || options.outHeight != Globe.HEIGHT) return;
-            File temp = new File(ctx.getFilesDir(), "clouds.tmp");
+            if (options.outWidth != 2048 || options.outHeight != 1024) return;
+            File temp = new File(ctx.getFilesDir(), name+".tmp");
             try (FileOutputStream out = new FileOutputStream(temp)) { out.write(image); }
-            if (temp.renameTo(file)) prefs.edit().putLong("clouds", now).apply();
-        } catch (IOException e) { android.util.Log.w("Earth", "Cloud refresh failed", e); }
+            if (temp.renameTo(file)) prefs(ctx).edit().putLong(name, now).apply();
+        } catch (IOException e) { android.util.Log.w("Earth", "Map refresh failed", e); }
     }
 }

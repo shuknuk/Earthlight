@@ -41,6 +41,7 @@ public class MainActivity extends Activity {
     private ThumbnailLoader thumbnailLoader;
     private List<PixelCatalog.WallpaperEntry> fullCatalog;
 
+    Runnable earthPermission;
     private PixelCatalog.Generation selectedGen = null; // null == All
     private String searchQuery = "";
     private boolean searchVisible = false;
@@ -123,6 +124,13 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 901) {
+            Runnable pending = earthPermission;
+            earthPermission = null;
+            if (pending != null && checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)
+                    == PackageManager.PERMISSION_GRANTED) pending.run();
+            return;
+        }
         if (requestCode == REQ_PERMS) {
             updatePermissionBanner();
             if (hasAllRecommendedPermissions()) {
