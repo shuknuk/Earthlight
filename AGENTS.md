@@ -10,7 +10,7 @@ This repository combines Pixel 1–5 wallpaper engines with the original Marvelo
 - `work/package_local.sh` builds the locally signed APK using decoded inputs, Android SDK build tools, apktool, Java and the Android debug keystore.
 - `work/verify_wallpapers.py` checks compiled wallpaper metadata, provider authorities, shader files and DEX headers. It is not a substitute for runtime testing.
 
-Run `./work/package_local.sh` from the repository root to rebuild. The local package is `com.pixel.livewallpapers.unified.test`. It uses the machine's debug key and can update an installed copy only when the signing certificate matches. The earlier releases use `com.pixel.livewallpapers.unified` and a different signing certificate.
+Run `./work/package_local.sh` from the repository root to rebuild. The local package is `com.pixel.livewallpapers.unified.test`. It uses the machine's debug key and can update an installed copy only when the signing certificate matches. The original v1.1.4 release uses `com.pixel.livewallpapers.unified` and a different signing certificate.
 
 ## Compatibility
 
@@ -22,14 +22,46 @@ The engine uses a dedicated libGDX DEX, shader compatibility patches and separat
 
 Marvelous Earth uses OpenGL ES 3, NASA Blue Marble and Black Marble imagery, satellite cloud maps from Live Cloud Maps, and NOAA nowCOAST regional lightning density. Flashes are animated visualizations of density, not individual observed strikes. Open-Meteo supplies cached forecasts. Users may choose a city or request a foreground location fix, rounded to 0.1 degree for weather requests. Location is not continuously tracked. Cloud and lightning freshness depends on upstream availability.
 
-Version 1.4.0 uses perspective projection, sunlight on water, cloud shadows, twilight, and softer storm illumination. MarvelousEarth.java listens for display and keyguard changes. When the wallpaper is visible during doze it draws a static rim, then reveals the globe on wake and zooms toward Home after unlock. Keep the ambient permission workaround intact. On the S26+ with AOD wallpaper enabled, confirm the ring with a screenshot while dumpsys power reports Dozing. Other launchers and devices may hide the surface. The optional outline switch also keeps the ring on the awake lock screen.
+### Camera and lighting in v1.4.2
 
-Version 1.4.1 draws a stationary star field behind Earth and fades both layers to a 94%-width outline on doze. The reverse transition restores the scene on wake. Test a mid-fade wake and check a launcher page swipe. Keep touch, offsets and launcher zoom disconnected from the camera. In Your Location mode the coordinates stay fixed and solar illumination follows UTC time and longitude. Only an explicitly selected Orbit mode should rotate the globe.
+- `MarvelousEarth.java` reads the phone’s local clock for framing. `Globe.java` passes `localHour` to `work/earth/assets/marvelous/globe.frag`. Keep the Java `changingView` refresh windows and the shader’s `smoothstep` boundaries in sync. During a blend the visible globe refreshes at least every two seconds.
+- The local Pixel 3 port’s `EarthEngine.getCameraPositionIndex(Date)` selects three views using elapsed time since local midnight. Marvelous Earth blends between its own views over an hour around each cutoff.
+- Solar lighting uses UTC and geographic coordinates independently of framing. In Your Location mode keep the selected point fixed on Earth. Only Orbit should rotate the globe. Keep launcher touch events, page offsets and launcher zoom disconnected from the camera.
 
-Version 1.4.2 replaces the fixed stars with two layers that spread at different rates on wake and unlock, then contract as the scene fades to a brighter 98.4%-width outline. Framing follows the phone clock independently of the selected city. Morning enters from the left, afternoon is close and centered, and night is wider. Keep the shader blends and Java refresh windows aligned around 05:00, 12:00 and 17:00 local time. Check all three shader views with simulated hours instead of changing the phone clock. Verify that AOD settles to a static outline.
+| Phone-local time | View |
+| --- | --- |
+| 04:30–05:30 | Move toward the left and zoom in |
+| 05:30–11:30 | Morning close-up from the left |
+| 11:30–12:30 | Return toward the center |
+| 12:30–16:30 | Centered afternoon close-up |
+| 16:30–17:30 | Pull back to show the full globe |
+| 17:30–04:30 | Wide, centered night view |
 
-Validate on an attached device with `adb devices -l`. Check the preview, location permission, city and orbit controls, lifecycle after locking and unlocking, and Home and Lock screen assignment. Check logcat for crashes and renderer errors. Check the current wallpaper before replacing it.
+### Lock, wake and unlock
+
+- On lock, Earth and both star layers contract and fade over 650 ms. The illuminated outline spans 98.4% of the shorter screen dimension. Stop scheduling frames once doze settles.
+- On wake, reveal Earth over 1,250 ms. The optional outline switch keeps the rim visible while the phone remains locked. Unlock zooms toward Home over 2,600 ms. Nearby stars spread farther than distant stars. Reverse interrupted transitions from the current frame.
+- Preserve the v1.4.0 perspective, ocean reflections, cloud shadows, twilight and softened storm lighting. The v1.4.1 stationary stars and 94% rim were superseded in v1.4.2.
+
+## Verification
+
+1. Check `adb devices -l` and `adb shell dumpsys wallpaper`. Confirm authorization for the intended screens before replacing a wallpaper.
+2. Check preview, city selection, location permission, Orbit, Home and Lock assignment. Swipe between launcher pages and confirm the scene stays put.
+3. Test lock, wake, unlock and waking mid-fade. With AOD wallpaper enabled, confirm the ring visually while `adb shell dumpsys power` reports Dozing. Some devices hide the wallpaper surface. If an update installs during doze and the ring is missing, wake and lock once, then repeat the check.
+4. Render simulated local hours in a shader harness without changing the phone clock. Check the three views and their boundaries. Review logcat for renderer resets and fatal errors.
+
+For v1.4.2, the Galaxy S26+ ran Home and Lock during the evening blend. Repeated doze, wake and unlock checks showed the larger ring and moving stars. The first doze capture immediately after installation was blank. The ring returned after waking and locking. Morning, afternoon and night were rendered with simulated hours. Other devices and long-term battery impact remain unverified.
 
 ## Releases
 
 Publish new APKs as GitHub Releases with the APK attached as a release asset, rather than committing binaries. Use a versioned tag pointing to the exact tested source commit. Document the signing certificate, package ID, installation compatibility, device tests and remaining limitations in release notes. Verify the uploaded asset and release page after publishing. Keep keystores and credentials out of Git. Existing Pixel engines and artwork have upstream ownership as described in README.
+
+### Verified release reference
+
+[Marvelous Earth v1.4.2 — Daybreak](https://github.com/shuknuk/pixel-live-wallpapers/releases/tag/v1.4.2) is a GitHub prerelease from commit `2c0c38e` on `shukdex/marvelous-earth`. Version code `16000442` updates matching test builds including v1.4.1.
+
+- Asset `PixelLiveWallpapers_1-5_v1.4.2.apk`
+- APK SHA-256 `99eea37012ef23f799711f2c7a553ed0893f150a44a4c58821fdae88773e2dc4`
+- Signing certificate SHA-256 `6929770e2416c10633adc21efc89a9006e301765a6f72fccb2dd3247a24a75a2`
+
+For each release, compare the GitHub asset digest against the tested APK and verify the remote tag resolves to the tested commit. Keep device screenshots, private notifications and unlock credentials out of Git and release assets.
