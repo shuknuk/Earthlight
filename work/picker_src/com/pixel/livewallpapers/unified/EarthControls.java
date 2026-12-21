@@ -40,6 +40,12 @@ final class EarthControls {
         locate.setAllCaps(false);
         locate.setText("Use device location · approximate weather");
         body.addView(locate);
+        Switch outline = new Switch(ctx);
+        outline.setText("Show only the Earth outline while locked");
+        outline.setTextColor(0xffbfe6ea);
+        outline.setChecked(settings.getBoolean("outline",false));
+        outline.setOnCheckedChangeListener((button,on) -> settings.edit().putBoolean("outline",on).apply());
+        body.addView(outline);
         body.addView(weather);
         locate.setOnClickListener(v -> {
             MainActivity activity = (MainActivity)ctx;

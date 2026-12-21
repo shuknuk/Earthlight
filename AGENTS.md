@@ -22,6 +22,8 @@ The engine uses a dedicated libGDX DEX, shader compatibility patches and separat
 
 Marvelous Earth uses OpenGL ES 3, NASA Blue Marble and Black Marble imagery, satellite cloud maps from Live Cloud Maps, and NOAA nowCOAST regional lightning density. Flashes are animated visualizations of density, not individual observed strikes. Open-Meteo supplies cached forecasts. Users may choose a city or request a foreground location fix, rounded to 0.1 degree for weather requests. Location is not continuously tracked. Cloud and lightning freshness depends on upstream availability.
 
+Version 1.4.0 uses perspective projection, sunlight on water, cloud shadows, twilight, and softer storm illumination. MarvelousEarth.java listens for display and keyguard changes. When the wallpaper is visible during doze it draws a static rim, then reveals the globe on wake and zooms toward Home after unlock. Keep the ambient permission workaround intact. On the S26+ with AOD wallpaper enabled, confirm the ring with a screenshot while dumpsys power reports Dozing. Other launchers and devices may hide the surface. The optional outline switch also keeps the ring on the awake lock screen.
+
 Validate on an attached device with `adb devices -l`. Check the preview, location permission, city and orbit controls, lifecycle after locking and unlocking, and Home and Lock screen assignment. Check logcat for crashes and renderer errors. Check the current wallpaper before replacing it.
 
 ## Releases

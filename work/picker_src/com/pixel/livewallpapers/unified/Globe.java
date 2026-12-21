@@ -92,7 +92,7 @@ final class Globe {
         versions[slot]=stamp;
     }
 
-    boolean draw(int w,int h,double lat,double lon,long now) throws IOException {
+    boolean draw(int w,int h,double lat,double lon,long now,float zoom,float ambient) throws IOException {
         texture(2,"clouds.jpg");
         texture(3,"storms.png");
         boolean fresh=versions[3]>now-1800000;
@@ -102,6 +102,8 @@ final class Globe {
         double tilt=toRadians(23.439);
         double sunLat=asin(sin(tilt)*sin(lambda));
         double sunLon=atan2(cos(tilt)*sin(lambda),cos(lambda))-toRadians(280.46061837+360.98564736629*days);
+        glUniform1f(uniform("zoom"),zoom);
+        glUniform1f(uniform("ambient"),ambient);
         glViewport(0,0,w,h);
         glUniform2f(uniform("resolution"),w,h);
         glUniform2f(uniform("center"),(float)toRadians(lon),(float)toRadians(lat));
