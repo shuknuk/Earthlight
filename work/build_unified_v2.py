@@ -352,8 +352,8 @@ def prepare_base_from_p3():
         yml = f.read()
     yml = re.sub(r"minSdkVersion: \d+", "minSdkVersion: 29", yml)
     yml = re.sub(r"targetSdkVersion: \d+", "targetSdkVersion: 35", yml)
-    yml = re.sub(r"versionCode: .*", "versionCode: 16000438", yml)
-    yml = re.sub(r"versionName: .*", "versionName: 1.3.0", yml)
+    yml = re.sub(r"versionCode: .*", "versionCode: 16000439", yml)
+    yml = re.sub(r"versionName: .*", "versionName: 1.3.1", yml)
     with open(ypath, "w") as f:
         f.write(yml)
     print("Prepared base UNIFIED from p3 + p5_ik libGDX + arm64 libs.")
@@ -624,7 +624,6 @@ def main():
     p2_map = merge_resources(P2, "p2", "p2x")
     next_dex = shade_and_copy_smali(
         P2, "p2x", p2_map, next_dex,
-        skip_prefixes=("com/breel/wallpapers/celestialbodies/EarthWallpaperService", "com/breel/wallpapers/celestialbodies/MoonWallpaperService"),
     )
     copy_assets_tree(os.path.join(P2, "assets"), os.path.join(UNIFIED, "assets"), skip_dirs=("earth", "moon", "magick"))
     register_components(P2, ":p2", "p2x", skip_services=("com.breel.wallpapers.celestialbodies.EarthWallpaperService", "com.breel.wallpapers.celestialbodies.MoonWallpaperService"))

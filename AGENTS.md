@@ -1,0 +1,29 @@
+# Pixel Live Wallpapers
+
+This repository combines Pixel 1–5 wallpaper engines with the original Marvelous Earth wallpaper and a custom Android picker. Engine assets and decompiled inputs are local build prerequisites and are not stored in Git.
+
+## Source and builds
+
+- `work/build_unified_v2.py` merges decoded inputs, remaps resources, shades libraries, isolates wallpaper processes, and applies compatibility fixes.
+- `work/picker_src/com/pixel/livewallpapers/unified/` contains the picker and Marvelous Earth Java code.
+- `work/earth/` contains Marvelous Earth shaders, artwork and wallpaper metadata.
+- `work/package_local.sh` builds the locally signed APK using decoded inputs, Android SDK build tools, apktool, Java and the Android debug keystore.
+- `work/verify_wallpapers.py` checks compiled wallpaper metadata, provider authorities, shader files and DEX headers. It is not a substitute for runtime testing.
+
+Run `./work/package_local.sh` from the repository root to rebuild. The local package is `com.pixel.livewallpapers.unified.test`. It uses the machine's debug key and can update an installed copy only when the signing certificate matches. The earlier releases use `com.pixel.livewallpapers.unified` and a different signing certificate.
+
+## Compatibility
+
+Pixel 3 wallpaper metadata must not advertise ambient wallpaper support. Samsung rejects the wallpaper without the privileged ambient wallpaper permission. Pixel 5 provider URIs must match their merged authorities. Pixel 2 Imprint's receiver requires explicit registration flags on current Android. The Pixel 2 Earth superclass is required by World Comes to You even though the duplicate Earth service is not registered.
+
+The engine uses a dedicated libGDX DEX, shader compatibility patches and separate processes for generation-specific engines. Preserve these when rebuilding. Large thumbnails need downsampling in the picker.
+
+## Marvelous Earth
+
+Marvelous Earth uses OpenGL ES 3, NASA Blue Marble and Black Marble imagery, satellite cloud maps from Live Cloud Maps, and NOAA nowCOAST regional lightning density. Flashes are animated visualizations of density, not individual observed strikes. Open-Meteo supplies cached forecasts. Users may choose a city or request a foreground location fix, rounded to 0.1 degree for weather requests. Location is not continuously tracked. Cloud and lightning freshness depends on upstream availability.
+
+Validate on an attached device with `adb devices -l`. Check the preview, location permission, city and orbit controls, lifecycle after locking and unlocking, and Home and Lock screen assignment. Check logcat for crashes and renderer errors. Check the current wallpaper before replacing it.
+
+## Releases
+
+Publish new APKs as GitHub Releases with the APK attached as a release asset, rather than committing binaries. Use a versioned tag pointing to the exact tested source commit. Document the signing certificate, package ID, installation compatibility, device tests and remaining limitations in release notes. Verify the uploaded asset and release page after publishing. Keep keystores and credentials out of Git. Existing Pixel engines and artwork have upstream ownership as described in README.
