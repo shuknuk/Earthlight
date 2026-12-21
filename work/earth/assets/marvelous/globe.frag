@@ -2,7 +2,7 @@
 precision highp float;
 uniform vec2 resolution, center, sun;
 uniform sampler2D dayMap, nightMap, clouds, storms;
-uniform float clock, stormEnabled, zoom, ambient;
+uniform float clock, stormEnabled, zoom, ambient, localHour;
 out vec4 color;
 const float PI = 3.14159265;
 
@@ -11,7 +11,7 @@ float hash(vec2 cell) {
     a+=dot(a,a.yzx+33.33);
     return fract((a.x+a.y)*a.z);
 }
-// Stable positions in screen space, independent of camera and launcher motion.
+// Seed stars in sky coordinates so each layer keeps its identity during motion.
 vec3 stars(vec2 pos, float cells, float size, float cutoff) {
     vec2 grid=pos*cells;
     vec2 id=floor(grid);
@@ -26,8 +26,19 @@ vec3 stars(vec2 pos, float cells, float size, float cutoff) {
 }
 void main(){
     float width=min(resolution.x,resolution.y);
-    float radius=width*mix(mix(.385,.535,zoom),.47,ambient);
-    vec2 p=(gl_FragCoord.xy-.5*resolution)/radius;
+    // Blend the morning, afternoon and night views over an hour at each boundary.
+    float noon=smoothstep(11.5,12.5,localHour);
+    float morning=smoothstep(4.5,5.5,localHour)-noon;
+    float afternoon=noon-smoothstep(16.5,17.5,localHour);
+    float home=clamp((zoom-.28)/.67,0.,1.);
+    float awake=1.-ambient;
+    float travel=awake*(.42+.58*home);
+    vec2 screen=(gl_FragCoord.xy-.5*resolution)/width;
+    vec2 drift=vec2(-.225*morning,-.055*morning)*travel;
+    float closeUp=.155*morning+.095*afternoon;
+    float radius=mix(.492,mix(.397,.475,home)+closeUp*(.34+.66*home),awake);
+    vec2 p=(screen-drift)/radius;
+    radius*=width;
     float r=length(p);
     float edge=1.2/radius;
     float sl=sin(center.y), cl=cos(center.y);
@@ -37,22 +48,24 @@ void main(){
     vec3 up=vec3(0.,cl,-sl);
     vec3 plane=p.x*vec3(1.,0.,0.)+p.y*up;
     float phase=dot(plane,s);
-    float arc=.28+.72*smoothstep(-.7,.85,phase);
+    float arc=.48+.52*smoothstep(-.7,.85,phase);
     float band=abs(r-1.);
-    vec3 ring=vec3(.26,.52,.85)*arc*(.67*exp(-band*310.)+.12*exp(-band*65.));
+    vec3 ring=vec3(.43,.74,1.)*arc*(.88*exp(-band*210.)+.21*exp(-band*53.));
     if(ambient>.999){ color=vec4(ring,1.);return; }
     float outside=max(0.,r-1.);
     vec3 air=mix(vec3(.02,.059,.16),vec3(.22,.61,1.),smoothstep(-.24,.48,phase));
     air+=vec3(.73,.21,.035)*exp(-abs(phase+.04)*10.);
     vec3 sky=air*(.64*exp(-outside*145.)+.15*exp(-outside*44.));
     if(r>1.) {
-        vec2 pos=(gl_FragCoord.xy-.5*resolution)/width;
-        sky+=stars(pos,36.,.00145,.85)+stars(pos,13.,.00245,.82);
+        // Nearby stars fan out farther than distant stars as the camera advances.
+        vec2 farSky=(screen-.12*drift)/(1.+.085*travel);
+        vec2 nearSky=(screen-.29*drift)/(1.+.21*travel);
+        sky+=stars(farSky,36.,.00145,.85)+stars(nearSky,13.,.00245,.82);
     }
     if(r>1.+edge){color=vec4(mix(sky,ring,ambient),1.);return;}
 
     // Intersect the camera ray with the unit sphere at a finite distance.
-    float dist=mix(4.6,3.0,zoom);
+    float dist=mix(4.6,3.0,zoom)-closeUp*home*2.;
     vec3 ray=normalize(plane-view*sqrt(dist*dist-1.));
     float b=-dist*dot(ray,view);
     vec3 n=normalize(dist*view+ray*(b-sqrt(max(0.,b*b-dist*dist+1.))));

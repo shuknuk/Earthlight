@@ -7,6 +7,8 @@ import android.os.*;
 import android.service.wallpaper.WallpaperService;
 import android.view.*;
 import java.io.IOException;
+import java.time.Instant;
+import java.time.ZoneId;
 
 public final class MarvelousEarth extends WallpaperService {
     @Override public Engine onCreateEngine() { return new EarthEngine(); }
@@ -135,6 +137,17 @@ public final class MarvelousEarth extends WallpaperService {
             super.onDestroy();
         }
 
+        // Camera framing uses device wall time. Solar lighting still uses UTC.
+        private float localHour(long now) {
+            return Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())
+                    .toLocalTime().toNanoOfDay()/3_600_000_000_000f;
+        }
+
+        private boolean changingView(float hour) {
+            // Keep in sync with the three smoothstep windows in globe.frag.
+            return Math.abs(hour-5)<=.5f || Math.abs(hour-12)<=.5f || Math.abs(hour-17)<=.5f;
+        }
+
         private void draw() {
             if (!ready || !visible) return;
             int city = prefs.getInt("city",0);
@@ -158,10 +171,11 @@ public final class MarvelousEarth extends WallpaperService {
                 float shade=darkness.sample(tick,outline ? 1 : 0,outline ? 650 : 1250);
                 double lon=EarthControls.longitude(prefs,city);
                 if (period>0) lon+=360.0*(now%(period*60000L))/(period*60000L);
-                boolean storms=globe.draw(width,height,EarthControls.latitude(prefs,city),lon,now,zoom,shade);
+                float hour=localHour(now);
+                boolean storms=globe.draw(width,height,EarthControls.latitude(prefs,city),lon,now,zoom,shade,hour);
                 if (sleeping && shade==1) return;
                 boolean moving=zoom!=target || shade!=(outline ? 1 : 0);
-                delay=moving ? 16 : outline ? 60000 : storms ? 125 : period>0 ? 250 : 60000;
+                delay=moving ? 16 : outline ? 60000 : storms ? 125 : period>0 ? 250 : changingView(hour) ? 2000 : 60000;
             } catch (IOException | IllegalStateException | IllegalArgumentException error) {
                 release();
                 android.util.Log.w("Earth","Renderer reset",error);

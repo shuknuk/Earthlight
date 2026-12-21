@@ -26,6 +26,8 @@ Version 1.4.0 uses perspective projection, sunlight on water, cloud shadows, twi
 
 Version 1.4.1 draws a stationary star field behind Earth and fades both layers to a 94%-width outline on doze. The reverse transition restores the scene on wake. Test a mid-fade wake and check a launcher page swipe. Keep touch, offsets and launcher zoom disconnected from the camera. In Your Location mode the coordinates stay fixed and solar illumination follows UTC time and longitude. Only an explicitly selected Orbit mode should rotate the globe.
 
+Version 1.4.2 replaces the fixed stars with two layers that spread at different rates on wake and unlock, then contract as the scene fades to a brighter 98.4%-width outline. Framing follows the phone clock independently of the selected city. Morning enters from the left, afternoon is close and centered, and night is wider. Keep the shader blends and Java refresh windows aligned around 05:00, 12:00 and 17:00 local time. Check all three shader views with simulated hours instead of changing the phone clock. Verify that AOD settles to a static outline.
+
 Validate on an attached device with `adb devices -l`. Check the preview, location permission, city and orbit controls, lifecycle after locking and unlocking, and Home and Lock screen assignment. Check logcat for crashes and renderer errors. Check the current wallpaper before replacing it.
 
 ## Releases
