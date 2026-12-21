@@ -24,6 +24,20 @@ A unified, standalone Android live wallpaper setter and engine port combining Go
 
 Note on Pixel 6: Pixel 6 shipped primarily with static Material You collections (`PixelWallpapers2021`), while `PixelLiveWallpaperPrebuilt` (`oriole`) is a Play Store dynamic-feature base stub (`android:enabled="false"` with color-extractor thumbnails only). It was removed in `v1.1.0` so every wallpaper included in the app has full local assets.
 
+## Setting and verifying a wallpaper
+
+Select **Pixel 3 → Marvelous Marble → Preview & Set Wallpaper**, then choose **Set wallpaper → Home screen and lock screen** in Samsung’s preview to apply it to both. Choose **Home screen** or **Lock screen** to change just one. Google Wallpapers is optional. The Pixel 3 Earth engine uses its fallback location if location access is unavailable.
+
+On a Galaxy S26+ running Android 17, v1.1.4 rendered the preview but failed at confirmation because the 27 Pixel 3 descriptors advertised ambient mode. Android requires the privileged `AMBIENT_WALLPAPER` permission for that feature. The merge now removes the flag. The v1.1.5 test package successfully applied Pixel 3 Marvelous Marble to Home with location disabled. Compass and Glimmer also rendered in preview after restoring the postprocessing shaders and updating receiver registration.
+
+With Android SDK Build Tools on PATH, run `python3 work/verify_wallpapers.py path/to/app.apk` on a packaged build. It checks compiled wallpaper metadata, thumbnail provider references, base shaders and DEX headers. To confirm the active component on the phone, use `adb shell dumpsys wallpaper`. A successful preview alone does not establish that Android accepted the wallpaper.
+
+## Local Android build
+
+Run `./work/package_local.sh` from the repository root with the decoded inputs in `work/{p1_ik,p2,p3,p4_ik,p4a_ik,p5_ik}`. This rebuilds `work/unified2_local` and packages the picker and engines together in a single APK. It uses apktool, Python 3, a JDK, zip, Android SDK Build Tools 36.0.0, platform android-37.0, and the existing Android debug keystore. Set `ANDROID_HOME`, `BUILD_TOOLS`, or `ANDROID_PLATFORM` to override the SDK defaults.
+
+The local app **Pixel Live Wallpapers 1–5** retains the package ID `com.pixel.livewallpapers.unified.test` so it can update the v1.1.5 test app signed by the same key. Keep it installed while using its wallpapers. The original release package remains independent.
+
 ## Repository Structure
 
 - `work/picker_src/com/pixel/livewallpapers/unified/` - Original Java source for the Material You setter UI (`MainActivity`, `PixelCatalog`, `ThemePalette`, `PixelPhoneBadgeView`, `ThumbnailLoader`, `SliceHelper`, `WallpaperDetailSheet`).

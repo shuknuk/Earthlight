@@ -7,8 +7,11 @@ import glob
 import shutil
 import xml.etree.ElementTree as ET
 
-WORK = "/Users/shuknuk/Developer/pixel-live-wallpapers/work"
-UNIFIED = os.path.join(WORK, "unified2")
+WORK = os.path.dirname(os.path.abspath(__file__))
+LOCAL = os.environ.get("PIXEL_LOCAL_BUILD") == "1"
+PACKAGE = "com.pixel.livewallpapers.unified" + (".test" if LOCAL else "")
+LABEL = "Pixel Live Wallpapers 1–5" if LOCAL else "Pixel Live Wallpapers"
+UNIFIED = os.path.join(WORK, "unified2_local" if LOCAL else "unified2")
 P1 = os.path.join(WORK, "p1_ik")
 P2 = os.path.join(WORK, "p2")
 P3 = os.path.join(WORK, "p3")
@@ -34,14 +37,14 @@ SHADE_DOT_PREFIXES = [
 ]
 
 AUTHORITY_MAP = [
-    ("com.breel.wallpapers19.settings.", "com.pixel.livewallpapers.unified.p4.settings."),
-    ("com.breel.wallpapers19.androidx-startup", "com.pixel.livewallpapers.unified.p4.androidx-startup"),
-    ("com.breel.wallpapers20a.androidx-startup", "com.pixel.livewallpapers.unified.p4a.androidx-startup"),
-    ("com.breel.wallpapers20.androidx-startup", "com.pixel.livewallpapers.unified.p5.androidx-startup"),
-    ("com.breel.wallpapers20.twenty.thumbnailprovider", "com.pixel.livewallpapers.unified.p5.twenty.thumbnailprovider"),
-    ("com.breel.wallpapers20.sundial.slice", "com.pixel.livewallpapers.unified.p5.sundial.slice"),
-    ("com.breel.wallpapers20.stack.slice", "com.pixel.livewallpapers.unified.p5.stack.slice"),
-    ("com.breel.wallpapers20.conveyor.slice", "com.pixel.livewallpapers.unified.p5.conveyor.slice"),
+    ("com.breel.wallpapers19.settings.", f"{PACKAGE}.p4.settings."),
+    ("com.breel.wallpapers19.androidx-startup", f"{PACKAGE}.p4.androidx-startup"),
+    ("com.breel.wallpapers20a.androidx-startup", f"{PACKAGE}.p4a.androidx-startup"),
+    ("com.breel.wallpapers20.androidx-startup", f"{PACKAGE}.p5.androidx-startup"),
+    ("com.breel.wallpapers20.twenty.thumbnailprovider", f"{PACKAGE}.p5.twenty.thumbnailprovider"),
+    ("com.breel.wallpapers20.sundial.slice", f"{PACKAGE}.p5.sundial.slice"),
+    ("com.breel.wallpapers20.stack.slice", f"{PACKAGE}.p5.stack.slice"),
+    ("com.breel.wallpapers20.conveyor.slice", f"{PACKAGE}.p5.conveyor.slice"),
 ]
 
 
@@ -206,8 +209,8 @@ def shade_and_copy_smali(src_dir, shade_pkg, id_map, out_dex_start, skip_prefixe
     total_copied = 0
 
     for sdir in smali_dirs:
+        before = total_copied
         out_dir = os.path.join(UNIFIED, f"smali_classes{dex_idx}")
-        dex_idx += 1
         for root, _, files in os.walk(sdir):
             for fname in files:
                 if not fname.endswith(".smali"):
@@ -242,6 +245,9 @@ def shade_and_copy_smali(src_dir, shade_pkg, id_map, out_dex_start, skip_prefixe
                     f.write(content)
                 existing_unshaded.add(target_rel)
                 total_copied += 1
+
+        if total_copied > before:
+            dex_idx += 1
 
     print(f"[{shade_pkg}] copied & shaded {total_copied} smali files (dex {out_dex_start}..{dex_idx-1})")
     return dex_idx
@@ -283,36 +289,43 @@ def prepare_base_from_p3():
         if os.path.isdir(src_gdx):
             shutil.copytree(src_gdx, os.path.join(UNIFIED, "smali_classes12/com/badlogic/gdx"), dirs_exist_ok=True)
 
-    # Fix androidprv decode artifact in p3/res/xml/*.xml
+    # The private Pixel 3 attribute decodes with a misleading name. Advertising
+    # ambient mode makes WallpaperManager require privileged AMBIENT_WALLPAPER.
     for xf in glob.glob(os.path.join(UNIFIED, "res/xml/*.xml")):
         with open(xf, "r", encoding="utf-8", errors="ignore") as f:
             t = f.read()
         if "androidprv" in t:
-            t = t.replace('androidprv:config_cecQuerySadTruehdDisabled_allowed="true"', 'android:supportsAmbientMode="true"')
+            t = t.replace('androidprv:config_cecQuerySadTruehdDisabled_allowed="true"', '')
             t = t.replace(' xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"', "")
             with open(xf, "w", encoding="utf-8") as f:
                 f.write(t)
 
     # Update base manifest
     mpath = os.path.join(UNIFIED, "AndroidManifest.xml")
-    with open(mpath, "r", encoding="utf-8") as f:
-        mtxt = f.read()
-    mtxt = mtxt.replace('package="com.breel.wallpapers18"', 'package="com.pixel.livewallpapers.unified"')
-    with open(mpath, "w", encoding="utf-8") as f:
-        f.write(mtxt)
-
     ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
     tree = ET.parse(mpath)
     root = tree.getroot()
+    root.set("package", PACKAGE)
     app = root.find("application")
     app.set(f"{NS_ANDROID}icon", "@mipmap/ic_launcher_unified")
     app.set(f"{NS_ANDROID}roundIcon", "@mipmap/ic_launcher_unified")
-    app.set(f"{NS_ANDROID}label", "Pixel Live Wallpapers")
+    app.set(f"{NS_ANDROID}label", LABEL)
     app.set(f"{NS_ANDROID}extractNativeLibs", "true")
+
+    queries = ET.SubElement(root, "queries")
+    for action in ("android.service.wallpaper.CHANGE_LIVE_WALLPAPER",
+                   "android.service.wallpaper.LIVE_WALLPAPER_CHOOSER",
+                   "android.service.wallpaper.WallpaperService", "android.intent.action.SET_WALLPAPER"):
+        ET.SubElement(ET.SubElement(queries, "intent"), "action", {NS_ANDROID + "name": action})
+    for pkg in ("com.android.wallpaper.livepicker", "com.google.android.apps.wallpaper",
+                "com.samsung.android.app.dressroom"):
+        ET.SubElement(queries, "package", {NS_ANDROID + "name": pkg})
 
     # Ensure permissions
     existing_perms = {el.get(f"{NS_ANDROID}name") for el in root.findall("uses-permission")}
     for perm in [
+        "android.permission.SET_WALLPAPER",
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.INTERNET",
@@ -339,6 +352,8 @@ def prepare_base_from_p3():
         yml = f.read()
     yml = re.sub(r"minSdkVersion: \d+", "minSdkVersion: 29", yml)
     yml = re.sub(r"targetSdkVersion: \d+", "targetSdkVersion: 35", yml)
+    yml = re.sub(r"versionCode: .*", "versionCode: 16000436", yml)
+    yml = re.sub(r"versionName: .*", "versionName: 1.1.6", yml)
     with open(ypath, "w") as f:
         f.write(yml)
     print("Prepared base UNIFIED from p3 + p5_ik libGDX + arm64 libs.")
@@ -377,6 +392,12 @@ def register_components(src_dir, proc_name, shade_pkg, skip_services=()):
         svc.set(f"{NS_ANDROID}enabled", "true")
         svc.set(f"{NS_ANDROID}exported", "true")
         svc.set(f"{NS_ANDROID}process", proc_name)
+        for md in svc.findall("meta-data"):
+            uri = md.get(NS_ANDROID + "value", "")
+            if uri.startswith("content://"):
+                for old, new in AUTHORITY_MAP:
+                    uri = uri.replace(old, new)
+                md.set(NS_ANDROID + "value", uri)
         u_app.append(svc)
         existing_svcs.add(nm)
 
@@ -427,6 +448,59 @@ def register_components(src_dir, proc_name, shade_pkg, skip_services=()):
     u_tree.write(u_mpath, encoding="utf-8", xml_declaration=True)
 
 
+def fix_earth_location():
+    # The original permission callback sets permissionsAccepted even on denial.
+    # Let the picker request access. Use the engine's fallback without a grant.
+    path, = glob.glob(os.path.join(UNIFIED, "smali*/com/breel/wallpapers18/location/UserLocationEarth.smali"))
+    with open(path) as f:
+        text = f.read()
+    start = text.index("    iget-boolean v0, p0,", text.index(".method public lastKnown(Z)"))
+    end = text.index("    :cond_0", start)
+    guard = """    iget-object v0, p0, Lcom/breel/wallpapers18/location/UserLocationEarth;->context:Landroid/content/Context;
+    const-string v1, "android.permission.ACCESS_COARSE_LOCATION"
+    invoke-virtual {v0, v1}, Landroid/content/Context;->checkSelfPermission(Ljava/lang/String;)I
+    move-result v0
+    if-eqz v0, :cond_1
+
+"""
+    text = text[:start] + guard + text[end:]
+    # Permission may be revoked between checking and reading the passive provider.
+    start = text.index("    invoke-virtual {v1, v2}, Landroid/location/LocationManager;->getLastKnownLocation")
+    end = text.index("    move-result-object v1", start)
+    text = (text[:start] + "    :try_location\n" + text[start:end] +
+            "    :end_location\n    .catch Ljava/lang/SecurityException; {:try_location .. :end_location} :cond_0\n" +
+            text[end:])
+    with open(path, "w") as f:
+        f.write(text)
+
+
+def fix_imprint_receiver():
+    # Android 14+ rejects custom broadcasts without an explicit export flag.
+    # Keep the original sender permission and make this listener app-private.
+    path, = glob.glob(os.path.join(UNIFIED, "smali*/com/breel/wallpapers/imprint/controller/NotificationsController.smali"))
+    with open(path) as f:
+        text = f.read()
+    call = ("invoke-virtual {p1, v1, v0, v2, v3}, Landroid/content/Context;->registerReceiver("
+            "Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;"
+            "Ljava/lang/String;Landroid/os/Handler;)Landroid/content/Intent;")
+    if text.count(call) != 1 or ".locals 4" not in text:
+        raise ValueError("Unexpected Imprint receiver constructor")
+    # The six-argument invoke-range needs contiguous registers.
+    replacement = """move-object v4, v3
+    move-object v3, v2
+    move-object v2, v0
+    move-object v0, p1
+    const/4 v5, 0x0
+    sget v6, Landroid/os/Build$VERSION;->SDK_INT:I
+    const/16 v7, 0x21
+    if-lt v6, v7, :register_imprint
+    const/4 v5, 0x4
+    :register_imprint
+    invoke-virtual/range {v0 .. v5}, Landroid/content/Context;->registerReceiver(Landroid/content/BroadcastReceiver;Landroid/content/IntentFilter;Ljava/lang/String;Landroid/os/Handler;I)Landroid/content/Intent;"""
+    with open(path, "w") as f:
+        f.write(text.replace(".locals 4", ".locals 8", 1).replace(call, replacement))
+
+
 def apply_mali_and_libgdx_fixes():
     # 1. Replace all lowp -> highp in shaders
     assets_root = os.path.join(UNIFIED, "assets")
@@ -465,7 +539,7 @@ def apply_mali_and_libgdx_fixes():
             fh.write(t)
 
     # 4. ShaderProgram.pedantic = false
-    sp_path = os.path.join(UNIFIED, "smali/com/badlogic/gdx/graphics/glutils/ShaderProgram.smali")
+    sp_path = os.path.join(UNIFIED, "smali_classes12/com/badlogic/gdx/graphics/glutils/ShaderProgram.smali")
     with open(sp_path, "r") as fh:
         t = fh.read()
     t = t.replace(
@@ -476,7 +550,7 @@ def apply_mali_and_libgdx_fixes():
         fh.write(t)
 
     # 5. AndroidLiveWallpaperService$AndroidWallpaperEngine.onPause() app null-check
-    eng_path = os.path.join(UNIFIED, "smali/com/badlogic/gdx/backends/android/AndroidLiveWallpaperService$AndroidWallpaperEngine.smali")
+    eng_path = os.path.join(UNIFIED, "smali_classes12/com/badlogic/gdx/backends/android/AndroidLiveWallpaperService$AndroidWallpaperEngine.smali")
     with open(eng_path, "r") as fh:
         t = fh.read()
     old_block = (
@@ -514,7 +588,7 @@ def add_icon_and_main_activity():
     act = ET.SubElement(app, "activity")
     act.set(f"{NS_ANDROID}name", "com.pixel.livewallpapers.unified.MainActivity")
     act.set(f"{NS_ANDROID}exported", "true")
-    act.set(f"{NS_ANDROID}label", "Pixel Live Wallpapers")
+    act.set(f"{NS_ANDROID}label", LABEL)
     act.set(f"{NS_ANDROID}theme", "@android:style/Theme.DeviceDefault.NoActionBar")
     itf = ET.SubElement(act, "intent-filter")
     a1 = ET.SubElement(itf, "action")
@@ -526,7 +600,7 @@ def add_icon_and_main_activity():
 
 def main():
     prepare_base_from_p3()
-    next_dex = len(glob.glob(os.path.join(UNIFIED, "smali*"))) + 1
+    next_dex = len(glob.glob(os.path.join(P3, "smali*"))) + 1
 
     # Merge Pixel 1 (p1_ik)
     p1_map = merge_resources(P1, "p1", "p1x")
@@ -552,7 +626,7 @@ def main():
         extra_replacements=[('"dioramas/glsl/', '"p4_dioramas_glsl/')],
     )
     copy_assets_tree(os.path.join(P4, "assets/dioramas/glsl"), os.path.join(UNIFIED, "assets/p4_dioramas_glsl"))
-    copy_assets_tree(os.path.join(P4, "assets"), os.path.join(UNIFIED, "assets"), skip_dirs=("glsl", "magick", "dioramas/glsl", "dioramas/switzerland"))
+    copy_assets_tree(os.path.join(P4, "assets"), os.path.join(UNIFIED, "assets"), skip_dirs=("magick", "dioramas/glsl", "dioramas/switzerland"))
     register_components(P4, ":p4", "p4x", skip_services=("com.breel.wallpapers19.dioramas.switzerland.wallpapers.SwitzerlandWallpaper",))
 
     # Merge Pixel 4a (p4a_ik - Eclipse)
@@ -568,9 +642,20 @@ def main():
     copy_assets_tree(os.path.join(P5, "assets"), os.path.join(UNIFIED, "assets"))
     register_components(P5, ":p5", "p5x")
 
+    if next_dex != 12:
+        raise RuntimeError("Expected engine dex folders 1–11 before the dedicated libGDX dex")
+    # Strip both literal and resource-backed ambient flags on all generations.
+    for path in glob.glob(os.path.join(UNIFIED, "res/xml*/*.xml")):
+        tree = ET.parse(path)
+        root = tree.getroot()
+        if root.tag == "wallpaper" and root.attrib.pop(NS_ANDROID + "supportsAmbientMode", None) is not None:
+            tree.write(path, encoding="utf-8", xml_declaration=True)
+
+    fix_earth_location()
+    fix_imprint_receiver()
     apply_mali_and_libgdx_fixes()
     add_icon_and_main_activity()
-    print(f"DONE! Total dex folders: {next_dex - 1}")
+    print(f"DONE! Total dex folders: {next_dex}")
 
 
 if __name__ == "__main__":

@@ -258,12 +258,12 @@ public class WallpaperDetailSheet extends FrameLayout {
         btnRow.addView(setBtn, new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        // Secondary Google Wallpapers button (required on Samsung One UI) + System Chooser
+        // Optional alternate pickers
         boolean hasGoogleWallpapers = isPackageInstalled(ctx, "com.google.android.apps.wallpaper");
         Button gwBtn = new Button(ctx);
         gwBtn.setText(hasGoogleWallpapers
-                ? "Set via Google Wallpapers (Samsung Fix)"
-                : "Install Google Wallpapers (Required for Samsung)");
+                ? "Open Google Wallpapers"
+                : "Install Google Wallpapers");
         gwBtn.setAllCaps(false);
         gwBtn.setTextColor(palette.textPrimary);
         gwBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
@@ -437,26 +437,17 @@ public class WallpaperDetailSheet extends FrameLayout {
     }
 
     private void launchWallpaperSetter(Context ctx, WallpaperInfo info) {
-        ComponentName comp = new ComponentName(ctx.getPackageName(), info.getServiceName());
+        ComponentName comp = info.getComponent();
+        Intent intent = new Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER);
+        intent.putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, comp);
         try {
-            Intent intent = new Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER);
-            intent.putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, comp);
-
-            // Prefer AOSP LiveWallpapersPicker if present (more reliable on Samsung One UI than Dressroom)
-            List<android.content.pm.ResolveInfo> handlers =
-                    ctx.getPackageManager().queryIntentActivities(intent, 0);
-            for (android.content.pm.ResolveInfo ri : handlers) {
-                if (ri.activityInfo != null
-                        && "com.android.wallpaper.livepicker".equals(ri.activityInfo.packageName)) {
-                    intent.setClassName(ri.activityInfo.packageName, ri.activityInfo.name);
-                    break;
-                }
-            }
-            if (!handlers.isEmpty()) {
-                ctx.startActivity(intent);
-                return;
-            }
-        } catch (Exception ignored) {}
+            android.util.Log.i("PixelWallpaper", "Preview " + comp + " via "
+                    + intent.resolveActivity(ctx.getPackageManager()));
+            ctx.startActivity(intent);
+            return;
+        } catch (android.content.ActivityNotFoundException | SecurityException error) {
+            android.util.Log.w("PixelWallpaper", "Preview unavailable for " + comp, error);
+        }
         launchSystemChooser(ctx);
     }
 
