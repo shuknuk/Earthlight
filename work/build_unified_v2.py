@@ -352,8 +352,8 @@ def prepare_base_from_p3():
         yml = f.read()
     yml = re.sub(r"minSdkVersion: \d+", "minSdkVersion: 29", yml)
     yml = re.sub(r"targetSdkVersion: \d+", "targetSdkVersion: 35", yml)
-    yml = re.sub(r"versionCode: .*", "versionCode: 16000436", yml)
-    yml = re.sub(r"versionName: .*", "versionName: 1.1.6", yml)
+    yml = re.sub(r"versionCode: .*", "versionCode: 16000437", yml)
+    yml = re.sub(r"versionName: .*", "versionName: 1.2.0", yml)
     with open(ypath, "w") as f:
         f.write(yml)
     print("Prepared base UNIFIED from p3 + p5_ik libGDX + arm64 libs.")
@@ -585,6 +585,17 @@ def add_icon_and_main_activity():
     mpath = os.path.join(UNIFIED, "AndroidManifest.xml")
     tree = ET.parse(mpath)
     app = tree.getroot().find("application")
+    shutil.copytree(os.path.join(WORK, "earth"), UNIFIED, dirs_exist_ok=True)
+    earth = ET.SubElement(app, "service", {
+        NS_ANDROID + "name": "com.pixel.livewallpapers.unified.MarvelousEarth",
+        NS_ANDROID + "label": "Marvelous Earth",
+        NS_ANDROID + "permission": "android.permission.BIND_WALLPAPER",
+        NS_ANDROID + "exported": "true",
+    })
+    ET.SubElement(ET.SubElement(earth, "intent-filter"), "action",
+                  {NS_ANDROID + "name": "android.service.wallpaper.WallpaperService"})
+    ET.SubElement(earth, "meta-data", {NS_ANDROID + "name": "android.service.wallpaper",
+                                      NS_ANDROID + "resource": "@xml/marvelous_earth"})
     act = ET.SubElement(app, "activity")
     act.set(f"{NS_ANDROID}name", "com.pixel.livewallpapers.unified.MainActivity")
     act.set(f"{NS_ANDROID}exported", "true")

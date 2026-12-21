@@ -196,6 +196,8 @@ public class WallpaperDetailSheet extends FrameLayout {
             body.addView(desc);
         }
 
+        if (entry.generation == PixelCatalog.Generation.ORIGINAL) EarthControls.add(body);
+
         // Interactive Slice Controls Container (Doodle themes, DIY mode, Moving Shadows, etc.)
         final LinearLayout controlsBox = new LinearLayout(ctx);
         controlsBox.setOrientation(LinearLayout.VERTICAL);

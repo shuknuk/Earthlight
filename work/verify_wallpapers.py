@@ -14,8 +14,8 @@ def xmltree(apk, name):
 def verify(apk):
     manifest = xmltree(apk, "AndroidManifest.xml")
     services = re.findall(r'Raw: "@xml/([^"]+)"', manifest)
-    if len(set(services)) != 72 or manifest.count("E: service (") != 72:
-        raise ValueError("Expected 72 wallpaper services and descriptors")
+    if "marvelous_earth" not in services or len(set(services)) != 73 or manifest.count("E: service (") != 73:
+        raise ValueError("Expected 73 wallpaper services and descriptors")
     for name in services:
         xml = xmltree(apk, f"res/xml/{name}.xml")
         if "E: wallpaper (" not in xml or ":thumbnail(" not in xml:

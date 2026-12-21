@@ -18,6 +18,7 @@ import java.util.Map;
 public final class PixelCatalog {
 
     public enum Generation {
+        ORIGINAL(0, "Originals", "Marvelous Earth", 0xFF87DAD5),
         PIXEL_1(1, "Pixel 1", "2016 • Live Earth & Horizons", 0xFF8AB4F8),
         PIXEL_2(2, "Pixel 2", "2017 • Living Universe", 0xFFF28B82),
         PIXEL_3(3, "Pixel 3", "2018 • Come Alive", 0xFFF6AEA9),
@@ -100,7 +101,7 @@ public final class PixelCatalog {
 
                 Uri sliceUri = wi.getSettingsSliceUri();
                 Generation gen = classifyGeneration(svcName);
-                boolean hasLocation = isLocationAware(svcName);
+                boolean hasLocation = gen != Generation.ORIGINAL && isLocationAware(svcName);
 
                 entries.add(new WallpaperEntry(wi, gen, label, author, desc, sliceUri, hasLocation));
             } catch (Exception ignored) {}
@@ -129,6 +130,7 @@ public final class PixelCatalog {
     }
 
     private static Generation classifyGeneration(String cn) {
+        if (cn.equals(MarvelousEarth.class.getName())) return Generation.ORIGINAL;
         if (cn.startsWith("com.breel.geswallpapers.")) {
             return Generation.PIXEL_1;
         }
