@@ -24,6 +24,8 @@ Marvelous Earth uses OpenGL ES 3, NASA Blue Marble and Black Marble imagery, sat
 
 Version 1.4.0 uses perspective projection, sunlight on water, cloud shadows, twilight, and softer storm illumination. MarvelousEarth.java listens for display and keyguard changes. When the wallpaper is visible during doze it draws a static rim, then reveals the globe on wake and zooms toward Home after unlock. Keep the ambient permission workaround intact. On the S26+ with AOD wallpaper enabled, confirm the ring with a screenshot while dumpsys power reports Dozing. Other launchers and devices may hide the surface. The optional outline switch also keeps the ring on the awake lock screen.
 
+Version 1.4.1 draws a stationary star field behind Earth and fades both layers to a 94%-width outline on doze. The reverse transition restores the scene on wake. Test a mid-fade wake and check a launcher page swipe. Keep touch, offsets and launcher zoom disconnected from the camera. In Your Location mode the coordinates stay fixed and solar illumination follows UTC time and longitude. Only an explicitly selected Orbit mode should rotate the globe.
+
 Validate on an attached device with `adb devices -l`. Check the preview, location permission, city and orbit controls, lifecycle after locking and unlocking, and Home and Lock screen assignment. Check logcat for crashes and renderer errors. Check the current wallpaper before replacing it.
 
 ## Releases

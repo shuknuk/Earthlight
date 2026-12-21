@@ -11,9 +11,22 @@ float hash(vec2 cell) {
     a+=dot(a,a.yzx+33.33);
     return fract((a.x+a.y)*a.z);
 }
+// Stable positions in screen space, independent of camera and launcher motion.
+vec3 stars(vec2 pos, float cells, float size, float cutoff) {
+    vec2 grid=pos*cells;
+    vec2 id=floor(grid);
+    float seed=hash(id);
+    if(seed<cutoff) return vec3(0.);
+    vec2 jitter=vec2(hash(id+23.),hash(id-17.))-.5;
+    vec2 delta=(fract(grid)-.5-.68*jitter)/(cells*size);
+    float d2=dot(delta,delta);
+    float magnitude=(seed-cutoff)/(1.-cutoff);
+    vec3 tint=mix(vec3(.55,.74,1.),vec3(1.,.87,.72),hash(id+49.));
+    return tint*(.29+.71*magnitude*magnitude)*(exp(-d2)+.085*exp(-.095*d2));
+}
 void main(){
     float width=min(resolution.x,resolution.y);
-    float radius=width*mix(.385,.535,zoom);
+    float radius=width*mix(mix(.385,.535,zoom),.47,ambient);
     vec2 p=(gl_FragCoord.xy-.5*resolution)/radius;
     float r=length(p);
     float edge=1.2/radius;
@@ -24,17 +37,18 @@ void main(){
     vec3 up=vec3(0.,cl,-sl);
     vec3 plane=p.x*vec3(1.,0.,0.)+p.y*up;
     float phase=dot(plane,s);
-    float arc=.14+.86*smoothstep(-.7,.85,phase);
+    float arc=.28+.72*smoothstep(-.7,.85,phase);
     float band=abs(r-1.);
-    vec3 ring=vec3(.26,.52,.85)*arc*(.58*exp(-band*380.)+.10*exp(-band*72.));
+    vec3 ring=vec3(.26,.52,.85)*arc*(.67*exp(-band*310.)+.12*exp(-band*65.));
     if(ambient>.999){ color=vec4(ring,1.);return; }
     float outside=max(0.,r-1.);
     vec3 air=mix(vec3(.02,.059,.16),vec3(.22,.61,1.),smoothstep(-.24,.48,phase));
     air+=vec3(.73,.21,.035)*exp(-abs(phase+.04)*10.);
     vec3 sky=air*(.64*exp(-outside*145.)+.15*exp(-outside*44.));
-    vec2 star=(gl_FragCoord.xy-.5*resolution)/width*58.;
-    float seed=hash(floor(star));
-    sky+=vec3(.78,.88,1.)*smoothstep(.980,1.,seed)*.38*exp(-length(fract(star)-.5)*26.);
+    if(r>1.) {
+        vec2 pos=(gl_FragCoord.xy-.5*resolution)/width;
+        sky+=stars(pos,36.,.00145,.85)+stars(pos,13.,.00245,.82);
+    }
     if(r>1.+edge){color=vec4(mix(sky,ring,ambient),1.);return;}
 
     // Intersect the camera ray with the unit sphere at a finite distance.

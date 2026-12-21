@@ -16,11 +16,8 @@ public final class MarvelousEarth extends WallpaperService {
         private final SharedPreferences prefs = EarthControls.prefs(MarvelousEarth.this);
         private final Handler worker;
         private final Runnable render = this::draw;
-        private volatile boolean visible, ready, dragging;
+        private volatile boolean visible, ready;
         private volatile int width, height;
-        private volatile float offset;
-        private float start;
-        private volatile long released;
         private Globe globe;
         private long nextRefresh;
 
@@ -42,10 +39,29 @@ public final class MarvelousEarth extends WallpaperService {
             return !power.isInteractive() || state==Display.STATE_DOZE ||
                     state==Display.STATE_DOZE_SUSPEND || state==Display.STATE_OFF;
         }
-        private volatile float launcherZoom;
-        // Only the render thread advances the camera.
-        private float zoom, shade=1;
-        private long lastFrame;
+        // Only the render thread advances transitions. Retarget from the current
+        // frame when the user wakes the phone halfway through the fade.
+        private final Transition camera=new Transition(.28f);
+        private final Transition darkness=new Transition(1);
+
+        private final class Transition {
+            private float from, target;
+            private long start, duration;
+
+            Transition(float initial) { from=target=initial; }
+
+            float sample(long now,float destination,long millis) {
+                float t=duration==0 ? 1 : Math.min(1,(now-start)/(float)duration);
+                float value=t>=1 ? target : from+(target-from)*t*t*(3-2*t);
+                if (destination!=target) {
+                    from=value;
+                    target=destination;
+                    start=now;
+                    duration=millis;
+                }
+                return value;
+            }
+        }
 
         private final BroadcastReceiver screen=new BroadcastReceiver() {
             @Override public void onReceive(Context context,Intent intent) {
@@ -67,7 +83,8 @@ public final class MarvelousEarth extends WallpaperService {
 
         @Override public void onCreate(SurfaceHolder holder) {
             super.onCreate(holder);
-            setTouchEventsEnabled(true);
+            setTouchEventsEnabled(false);
+            setOffsetNotificationsEnabled(false);
             IntentFilter events=new IntentFilter(Intent.ACTION_SCREEN_OFF);
             events.addAction(Intent.ACTION_SCREEN_ON);
             events.addAction(Intent.ACTION_USER_PRESENT);
@@ -76,49 +93,13 @@ public final class MarvelousEarth extends WallpaperService {
             updateScreen();
         }
 
-        @Override public void onZoomChanged(float amount) {
-            launcherZoom=Math.max(0,Math.min(1,amount));
-            redraw();
-        }
-
         private void redraw() {
             worker.removeCallbacks(render);
-            if (asleep) {
-                worker.post(() -> { zoom=0; shade=1; lastFrame=0; });
-            }
             if (visible && ready) worker.post(render);
-        }
-
-        private float displacement(long time) {
-            if (dragging) return offset;
-            float t = Math.max(0,Math.min(1,(time-released-750)/1700f));
-            return offset*(1-t*t*(3-2*t));
-        }
-
-        @Override public void onTouchEvent(MotionEvent event) {
-            long time = SystemClock.uptimeMillis();
-            float x = event.getX()*135/Math.max(1,width);
-            switch(event.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    offset = displacement(time);
-                    start = x+offset;
-                    dragging = true;
-                    break;
-                case MotionEvent.ACTION_MOVE:
-                    if (dragging) offset = start-x;
-                    break;
-                case MotionEvent.ACTION_CANCEL:
-                case MotionEvent.ACTION_UP:
-                    released = time;
-                    dragging = false;
-                    break;
-            }
-            redraw();
         }
 
         @Override public void onVisibilityChanged(boolean value) {
             visible = value;
-            if (!visible) { dragging=false; offset=0; }
             updateScreen();
         }
 
@@ -154,11 +135,6 @@ public final class MarvelousEarth extends WallpaperService {
             super.onDestroy();
         }
 
-        private float approach(float value,float target,float dt,float tau) {
-            float delta=(value-target)*(float)Math.exp(-dt/tau);
-            return Math.abs(delta)<.004f ? target : target+delta;
-        }
-
         private void draw() {
             if (!ready || !visible) return;
             int city = prefs.getInt("city",0);
@@ -176,20 +152,16 @@ public final class MarvelousEarth extends WallpaperService {
                     globe=new Globe(getApplicationContext());
                     globe.open(getSurfaceHolder().getSurface());
                 }
-                long tick=SystemClock.uptimeMillis();
-                float dt=lastFrame==0 ? 0 : Math.min(64,tick-lastFrame);
-                lastFrame=tick;
-                float target=outline ? 0 : locked ? .28f : .95f-.32f*launcherZoom;
-                float darkness=outline ? 1 : 0;
-                zoom=approach(zoom,target,dt,560);
-                shade=approach(shade,darkness,dt,245);
-                float shift=displacement(tick);
-                double lon=EarthControls.longitude(prefs,city)+shift;
+                long tick=SystemClock.elapsedRealtime();
+                float target=locked || sleeping ? .28f : .95f;
+                float zoom=camera.sample(tick,target,outline ? 650 : locked ? 1100 : 2600);
+                float shade=darkness.sample(tick,outline ? 1 : 0,outline ? 650 : 1250);
+                double lon=EarthControls.longitude(prefs,city);
                 if (period>0) lon+=360.0*(now%(period*60000L))/(period*60000L);
                 boolean storms=globe.draw(width,height,EarthControls.latitude(prefs,city),lon,now,zoom,shade);
-                if (sleeping) return;
-                boolean moving=zoom!=target || shade!=darkness;
-                delay=moving || dragging || shift!=0 ? 16 : outline ? 60000 : storms ? 125 : period>0 ? 250 : 60000;
+                if (sleeping && shade==1) return;
+                boolean moving=zoom!=target || shade!=(outline ? 1 : 0);
+                delay=moving ? 16 : outline ? 60000 : storms ? 125 : period>0 ? 250 : 60000;
             } catch (IOException | IllegalStateException | IllegalArgumentException error) {
                 release();
                 android.util.Log.w("Earth","Renderer reset",error);
