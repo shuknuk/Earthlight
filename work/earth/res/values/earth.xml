@@ -1,4 +1,4 @@
 <resources>
-<string name="earth_credit">NASA Earth Observatory · Matt Eason / EUMETSAT · NOAA nowCOAST</string>
-<string name="earth_about">Follow the sunlight over your city or orbit Earth. Satellite clouds refresh every three hours when available. Storm pulses visualize recent regional lightning density.</string>
+<string name="earth_credit">NASA Earth Observatory · SRTM15+ via GMT (Tozer et al., 2019) · Contains modified EUMETSAT data (Matt Eason) · NOAA nowCOAST</string>
+<string name="earth_about">Follow sunlight, atmospheric scattering, and satellite weather over your city or orbit Earth. Clouds refresh every three hours when available.</string>
 </resources>

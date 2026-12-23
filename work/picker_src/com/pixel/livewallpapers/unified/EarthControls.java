@@ -46,6 +46,9 @@ final class EarthControls {
         outline.setChecked(settings.getBoolean("outline",false));
         outline.setOnCheckedChangeListener((button,on) -> settings.edit().putBoolean("outline",on).apply());
         body.addView(outline);
+        Spinner style = choice(body, new String[]{"AOD · Classic Halo", "AOD · Solar Crescent",
+                "AOD · Living Earth with city lights"}, aodStyle(settings));
+        style.setOnItemSelectedListener(selection(i -> settings.edit().putInt("aod_style", i).apply()));
         body.addView(weather);
         locate.setOnClickListener(v -> {
             MainActivity activity = (MainActivity)ctx;
@@ -70,6 +73,11 @@ final class EarthControls {
             });
         }));
         motion.setOnItemSelectedListener(selection(i -> settings.edit().putInt("motion", i).apply()));
+    }
+
+    static int aodStyle(SharedPreferences settings) {
+        // Preserve an explicit preference from the v1.5.0 test build.
+        return settings.getInt("aod_style", settings.getBoolean("aod_cities", true) ? 2 : 1);
     }
 
     static double latitude(SharedPreferences p, int index) {
@@ -175,7 +183,7 @@ final class EarthControls {
             } catch (IOException | JSONException e) { android.util.Log.w("Earth", "Forecast unavailable", e); }
         }
         updateMap(ctx, "storms.png", 900000, "https://nowcoast.noaa.gov/geoserver/observations/lightning_detection/ows?service=WMS&version=1.1.1&request=GetMap&layers=lightning_detection:ldn_lightning_strike_density&styles=&srs=EPSG:4326&bbox=-180,-90,180,90&width=2048&height=1024&format=image/png&transparent=true");
-        updateMap(ctx, "clouds.jpg", 10800000, "https://clouds.matteason.co.uk/images/2048x1024/clouds.jpg");
+        updateMap(ctx, "clouds.jpg", 10800000, "https://clouds.matteason.co.uk/images/4096x2048/clouds.jpg");
     }
 
     private static void updateMap(Context ctx, String name, long interval, String url) {
@@ -183,11 +191,11 @@ final class EarthControls {
         File file = new File(ctx.getFilesDir(), name);
         if (now - file.lastModified() < interval) return;
         try {
-            byte[] image = download(url, 4000000);
+            byte[] image = download(url, 8000000);
             BitmapFactory.Options options = new BitmapFactory.Options();
             options.inJustDecodeBounds = true;
             BitmapFactory.decodeByteArray(image, 0, image.length, options);
-            if (options.outWidth != 2048 || options.outHeight != 1024) return;
+            if (options.outWidth < 2048 || options.outWidth > 4096 || options.outWidth != options.outHeight * 2) return;
             File temp = new File(ctx.getFilesDir(), name+".tmp");
             try (FileOutputStream out = new FileOutputStream(temp)) { out.write(image); }
             if (temp.renameTo(file)) prefs(ctx).edit().putLong(name, now).apply();

@@ -144,8 +144,9 @@ public final class MarvelousEarth extends WallpaperService {
         }
 
         private boolean changingView(float hour) {
-            // Keep in sync with the three smoothstep windows in globe.frag.
-            return Math.abs(hour-5)<=.5f || Math.abs(hour-12)<=.5f || Math.abs(hour-17)<=.5f;
+            // Keep in sync with the four smoothstep windows in globe.frag.
+            return Math.abs(hour - 5f) <= .5f || Math.abs(hour - 10f) <= .5f
+                    || Math.abs(hour - 16.5f) <= .5f || Math.abs(hour - 20f) <= .5f;
         }
 
         private void draw() {
@@ -172,7 +173,8 @@ public final class MarvelousEarth extends WallpaperService {
                 double lon=EarthControls.longitude(prefs,city);
                 if (period>0) lon+=360.0*(now%(period*60000L))/(period*60000L);
                 float hour=localHour(now);
-                boolean storms=globe.draw(width,height,EarthControls.latitude(prefs,city),lon,now,zoom,shade,hour);
+                int style = EarthControls.aodStyle(prefs);
+                boolean storms=globe.draw(width,height,EarthControls.latitude(prefs,city),lon,now,zoom,shade,hour,style);
                 if (sleeping && shade==1) return;
                 boolean moving=zoom!=target || shade!=(outline ? 1 : 0);
                 delay=moving ? 16 : outline ? 60000 : storms ? 125 : period>0 ? 250 : changingView(hour) ? 2000 : 60000;

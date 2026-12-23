@@ -1,103 +1,332 @@
 #version 300 es
 precision highp float;
-uniform vec2 resolution, center, sun;
-uniform sampler2D dayMap, nightMap, clouds, storms;
-uniform float clock, stormEnabled, zoom, ambient, localHour;
+
+uniform vec2 resolution, center, sun, aodShift;
+uniform sampler2D dayMap, nightMap, clouds, storms, terrain, sunlight;
+uniform float clock, stormEnabled, zoom, ambient, localHour, aodStyle;
 out vec4 color;
+
 const float PI = 3.14159265;
+const float R_EARTH = 1.0;
+const float R_ATMOS = 1.036;
+const vec3 BETA_R = vec3(5.8, 13.5, 33.1) * 1.12;
+const vec3 BETA_OZONE = vec3(3.2, 3.5, 0.4) * 1.05;
+const float BETA_M = 3.8;
 
-float hash(vec2 cell) {
-    vec3 a=fract(cell.xyx*vec3(.1031,.1030,.0973));
-    a+=dot(a,a.yzx+33.33);
-    return fract((a.x+a.y)*a.z);
+vec3 toLinear(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }
+vec3 toSrgb(vec3 c)   { return pow(max(c, vec3(0.0)), vec3(1.0 / 2.2)); }
+
+vec3 acesFilm(vec3 x) {
+    const float a = 2.51, b = 0.03, c = 2.43, d = 0.59, e = 0.14;
+    return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
 }
-// Seed stars in sky coordinates so each layer keeps its identity during motion.
-vec3 stars(vec2 pos, float cells, float size, float cutoff) {
-    vec2 grid=pos*cells;
-    vec2 id=floor(grid);
-    float seed=hash(id);
-    if(seed<cutoff) return vec3(0.);
-    vec2 jitter=vec2(hash(id+23.),hash(id-17.))-.5;
-    vec2 delta=(fract(grid)-.5-.68*jitter)/(cells*size);
-    float d2=dot(delta,delta);
-    float magnitude=(seed-cutoff)/(1.-cutoff);
-    vec3 tint=mix(vec3(.55,.74,1.),vec3(1.,.87,.72),hash(id+49.));
-    return tint*(.29+.71*magnitude*magnitude)*(exp(-d2)+.085*exp(-.095*d2));
+
+float hash12(vec2 p) {
+    vec3 a = fract(p.xyx * vec3(0.1031, 0.1030, 0.0973));
+    a += dot(a, a.yzx + 33.33);
+    return fract((a.x + a.y) * a.z);
 }
-void main(){
-    float width=min(resolution.x,resolution.y);
-    // Blend the morning, afternoon and night views over an hour at each boundary.
-    float noon=smoothstep(11.5,12.5,localHour);
-    float morning=smoothstep(4.5,5.5,localHour)-noon;
-    float afternoon=noon-smoothstep(16.5,17.5,localHour);
-    float home=clamp((zoom-.28)/.67,0.,1.);
-    float awake=1.-ambient;
-    float travel=awake*(.42+.58*home);
-    vec2 screen=(gl_FragCoord.xy-.5*resolution)/width;
-    vec2 drift=vec2(-.225*morning,-.055*morning)*travel;
-    float closeUp=.155*morning+.095*afternoon;
-    float radius=mix(.492,mix(.397,.475,home)+closeUp*(.34+.66*home),awake);
-    vec2 p=(screen-drift)/radius;
-    radius*=width;
-    float r=length(p);
-    float edge=1.2/radius;
-    float sl=sin(center.y), cl=cos(center.y);
-    float d=sun.x-center.x;
-    vec3 s=vec3(sin(d)*cos(sun.y),sin(sun.y),cos(d)*cos(sun.y));
-    vec3 view=vec3(0.,sl,cl);
-    vec3 up=vec3(0.,cl,-sl);
-    vec3 plane=p.x*vec3(1.,0.,0.)+p.y*up;
-    float phase=dot(plane,s);
-    float arc=.48+.52*smoothstep(-.7,.85,phase);
-    float band=abs(r-1.);
-    vec3 ring=vec3(.43,.74,1.)*arc*(.88*exp(-band*210.)+.21*exp(-band*53.));
-    if(ambient>.999){ color=vec4(ring,1.);return; }
-    float outside=max(0.,r-1.);
-    vec3 air=mix(vec3(.02,.059,.16),vec3(.22,.61,1.),smoothstep(-.24,.48,phase));
-    air+=vec3(.73,.21,.035)*exp(-abs(phase+.04)*10.);
-    vec3 sky=air*(.64*exp(-outside*145.)+.15*exp(-outside*44.));
-    if(r>1.) {
-        // Nearby stars fan out farther than distant stars as the camera advances.
-        vec2 farSky=(screen-.12*drift)/(1.+.085*travel);
-        vec2 nearSky=(screen-.29*drift)/(1.+.21*travel);
-        sky+=stars(farSky,36.,.00145,.85)+stars(nearSky,13.,.00245,.82);
+
+float hash13(vec3 p) {
+    p = fract(p * 0.1031);
+    p += dot(p, p.zyx + 31.32);
+    return fract((p.x + p.y) * p.z);
+}
+
+float vnoise3(vec3 p) {
+    vec3 i = floor(p);
+    vec3 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float n000 = hash13(i + vec3(0,0,0)), n100 = hash13(i + vec3(1,0,0));
+    float n010 = hash13(i + vec3(0,1,0)), n110 = hash13(i + vec3(1,1,0));
+    float n001 = hash13(i + vec3(0,0,1)), n101 = hash13(i + vec3(1,0,1));
+    float n011 = hash13(i + vec3(0,1,1)), n111 = hash13(i + vec3(1,1,1));
+    return mix(mix(mix(n000, n100, f.x), mix(n010, n110, f.x), f.y),
+               mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y), f.z);
+}
+
+float fbm3(vec3 p) {
+    float v = 0.0, a = 0.5;
+    for (int i = 0; i < 4; i++) {
+        v += a * vnoise3(p);
+        p = p * 2.07 + vec3(13.1, 7.7, 5.3);
+        a *= 0.5;
     }
-    if(r>1.+edge){color=vec4(mix(sky,ring,ambient),1.);return;}
+    return v;
+}
 
-    // Intersect the camera ray with the unit sphere at a finite distance.
-    float dist=mix(4.6,3.0,zoom)-closeUp*home*2.;
-    vec3 ray=normalize(plane-view*sqrt(dist*dist-1.));
-    float b=-dist*dot(ray,view);
-    vec3 n=normalize(dist*view+ray*(b-sqrt(max(0.,b*b-dist*dist+1.))));
-    float mu=dot(n,s);
-    float facing=max(0.,dot(n,-ray));
-    float daylight=smoothstep(-.12,.145,mu);
-    float twilight=exp(-abs(mu+.028)*18.);
-    vec2 uv=vec2(.5+(center.x+atan(n.x,n.z))/(2.*PI),.5-asin(clamp(n.y,-1.,1.))/PI);
-    vec3 base=texture(dayMap,uv).rgb;
-    float water=smoothstep(.012,.09,base.b-base.r);
-    base=mix(base*vec3(.92,1.03,.95),vec3(.008,.049,.109)+base*.31,water);
-    float density=texture(clouds,uv).r;
-    float cloud=pow(density,2.3)*(1.-.55*smoothstep(.66,.94,abs(n.y)));
-    vec3 displaced=normalize(n+s*.006);
-    vec2 shadowUV=vec2(.5+(center.x+atan(displaced.x,displaced.z))/(2.*PI),.5-asin(clamp(displaced.y,-1.,1.))/PI);
-    float shadow=texture(clouds,shadowUV).r;
-    float irradiance=sqrt(max(0.,mu));
-    vec3 day=base*(.34+1.15*irradiance)*(1.-shadow*shadow*.31);
-    float glint=max(dot(reflect(-s,n),-ray),0.);
-    day+=water*(.28*pow(glint,22.)+.7*pow(glint,128.))*vec3(1.,.84,.59);
-    vec3 vapor=mix(vec3(.6,.45,.41),vec3(.98,.99,1.),smoothstep(0.,.25,mu));
-    day=mix(day,vapor*(.29+.72*irradiance),cloud*.84);
-    float light=texture(nightMap,uv).r;
-    float halo=textureLod(nightMap,uv,2.6).r;
-    vec3 night=vec3(.002,.005,.014)+base*.056+cloud*vec3(.024,.038,.067);
-    night+=(1.-.68*cloud)*(vec3(1.,.70,.36)*pow(light,.72)*1.65+vec3(.64,.26,.06)*halo);
-    // Integrate the density field across nearby cells to avoid hard square flashes.
-    float activity=textureLod(storms,uv,2.2).a;
-    float pulse=pow(max(0.,sin(clock*1.884956+4.*sin(uv.x*35.+uv.y*17.))),16.);
-    night+=stormEnabled*min(1.,activity*3.)*pulse*cloud*vec3(.19,.24,.36);
-    vec3 surface=mix(night,day,daylight);
-    surface+=vec3(.15,.043,.012)*twilight*(.22+cloud);
-    surface+=air*(.67*exp(-facing*10.)+.16*pow(1.-facing,2.));
-    color=vec4(mix(mix(surface,sky,smoothstep(1.-edge,1.+edge,r)),ring,ambient),1.);
+// Seed stars in sky coordinates so each depth layer preserves identity during motion.
+vec3 starLayer(vec2 pos, float cells, float size, float cutoff) {
+    vec2 grid = pos * cells;
+    vec2 id = floor(grid);
+    float seed = hash12(id);
+    if (seed < cutoff) return vec3(0.0);
+    vec2 jitter = vec2(hash12(id + 23.1), hash12(id - 17.7)) - 0.5;
+    vec2 delta = (fract(grid) - 0.5 - 0.72 * jitter) / (cells * size);
+    float d2 = dot(delta, delta);
+    float mag = (seed - cutoff) / (1.0 - cutoff);
+    float b = pow(mag, 2.7);
+    float temp = hash12(id + 49.3);
+    vec3 tint = temp < 0.35 ? vec3(0.68, 0.82, 1.0)
+              : temp < 0.75 ? vec3(0.98, 0.96, 0.92)
+                            : vec3(1.0, 0.82, 0.62);
+    return tint * (0.105 + 0.87 * b) * (exp(-d2) + 0.026 * exp(-0.12 * d2));
+}
+
+vec3 milkyWay(vec3 dir, float nightExposure) {
+    vec3 galNormal = normalize(vec3(0.45, 0.52, -0.72));
+    float planeDist = dot(dir, galNormal);
+    float band = exp(-planeDist * planeDist * 42.0);
+    float core = smoothstep(-0.1, 0.9, dot(dir, normalize(vec3(-0.75, -0.25, -0.60))));
+    float fineCloud = fbm3(dir * 16.0);
+    float broadCloud = fbm3(dir * 5.5);
+    float rift = smoothstep(0.46, 0.72, fbm3(dir * 19.0 + 4.2));
+    vec3 glow = mix(vec3(0.014, 0.022, 0.045), vec3(0.042, 0.038, 0.044), core);
+    float structure = band * (0.35 + 0.65 * broadCloud) * (0.55 + 0.45 * fineCloud)
+                    * (1.0 - 0.75 * rift * exp(-planeDist * planeDist * 140.0));
+    return glow * structure * nightExposure * 0.50;
+}
+
+vec2 raySphere(vec3 ro, vec3 rd, float r) {
+    float b = dot(ro, rd);
+    float c = dot(ro, ro) - r * r;
+    float d = b * b - c;
+    if (d < 0.0) return vec2(1e6, -1e6);
+    float s = sqrt(d);
+    return vec2(-b - s, -b + s);
+}
+
+vec3 sunTransmittance(vec3 p, vec3 s) {
+    // Preintegrated by build_earth_sunlight.py. Sample texel centers at the endpoints.
+    float radius = length(p);
+    vec2 uv = vec2(.5 + .5 * dot(p, s) / radius, (radius - R_EARTH) / (R_ATMOS - R_EARTH));
+    vec2 size = vec2(textureSize(sunlight, 0));
+    return textureLod(sunlight, (uv * (size - 1.) + .5) / size, 0.).rgb;
+}
+
+vec3 computeAtmosphere(vec3 ro, vec3 rd, vec3 s, float maxDist, out vec3 transmittance) {
+    vec2 hit = raySphere(ro, rd, R_ATMOS);
+    float t0 = max(0.0, hit.x);
+    float t1 = min(maxDist, hit.y);
+    if (t1 <= t0) { transmittance = vec3(1.0); return vec3(0.0); }
+
+    const int STEPS = 7;
+    float dt = (t1 - t0) / float(STEPS);
+    float cosTheta = dot(rd, s);
+    float phaseR = 0.059683 * (1.0 + cosTheta * cosTheta);
+    float g = 0.76;
+    float phaseM = 0.119366 * (1.0 - g * g) / (2.0 + g * g) * (1.0 + cosTheta * cosTheta)
+                 / pow(max(0.001, 1.0 + g * g - 2.0 * g * cosTheta), 1.5);
+
+    vec3 scatter = vec3(0.0);
+    float camOdR = 0.0, camOdM = 0.0, camOdO = 0.0;
+    for (int i = 0; i < STEPS; i++) {
+        vec3 sp = ro + rd * (t0 + (float(i) + 0.5) * dt);
+        float h = clamp((length(sp) - R_EARTH) / (R_ATMOS - R_EARTH), 0.0, 2.0);
+        float dR = exp(-h * 4.8) * dt;
+        float dM = exp(-h * 11.0) * dt;
+        float dO = max(0.0, 1.0 - abs(h - 0.35) / 0.25) * dt;
+        camOdR += dR; camOdM += dM; camOdO += dO;
+
+        vec3 trSun = sunTransmittance(sp, s);
+        vec3 trCam = exp(-(BETA_R * camOdR + BETA_M * camOdM + BETA_OZONE * camOdO));
+        vec3 inScatter = (BETA_R * phaseR * dR + vec3(BETA_M) * phaseM * dM);
+        scatter += trSun * trCam * inScatter;
+    }
+    transmittance = exp(-(BETA_R * camOdR + BETA_M * camOdM + BETA_OZONE * camOdO));
+    return scatter * 3.2;
+}
+
+vec2 sphereUV(vec3 n) {
+    return vec2(0.5 + (center.x + atan(n.x, n.z)) / (2.0 * PI),
+                0.5 - asin(clamp(n.y, -1.0, 1.0)) / PI);
+}
+
+vec3 computeAodRing(vec2 p, float r, vec3 right, vec3 up, vec3 view, vec3 s) {
+    vec3 planeAod = p.x * right + p.y * up;
+    float phase = dot(planeAod, s);
+    float band = abs(r - 1.0);
+    if (aodStyle < 0.5) {
+        float halo = mix(0.48, 1.0, smoothstep(-0.7, 0.85, phase));
+        return vec3(0.43, 0.74, 1.0) * halo * (0.88 * exp(-band * 210.0) + 0.21 * exp(-band * 53.0));
+    }
+    float sunFacing = smoothstep(-0.35, 0.85, phase);
+    float arc = mix(aodStyle < 1.5 ? 0.16 : 0.52, 1.0, sunFacing);
+    float warmTerminator = exp(-pow(abs(phase + 0.05) * 3.5, 2.0));
+    vec3 aodTint = mix(vec3(0.38, 0.72, 1.0), vec3(1.0, 0.62, 0.28), warmTerminator * 0.45);
+    vec3 ring = aodTint * arc * (0.95 * exp(-band * 202.0) + 0.24 * exp(-band * 56.0));
+    if (aodStyle > 1.5 && r < 1.0) {
+        vec3 nAod = normalize(planeAod + view * sqrt(max(0.0, 1.0 - r * r)));
+        float nightOnly = (1.0 - smoothstep(-0.22, 0.05, dot(nAod, s)));
+        float cLight = texture(nightMap, sphereUV(nAod)).r;
+        ring += vec3(1.0, 0.60, 0.24) * pow(cLight, 1.1) * nightOnly * 0.19 * (1.0 - smoothstep(0.90, 1.0, r));
+    }
+    return ring;
+}
+
+void main() {
+    float width = min(resolution.x, resolution.y);
+    float portrait = clamp((resolution.y / max(1.0, resolution.x)) - 1.0, 0.0, 1.0);
+
+    // 4-phase orbital framing synced with MarvelousEarth.changingView().
+    float dawn = smoothstep(4.5, 5.5, localHour) - smoothstep(9.5, 10.5, localHour);
+    float noon = smoothstep(9.5, 10.5, localHour) - smoothstep(16.0, 17.0, localHour);
+    float dusk = smoothstep(16.0, 17.0, localHour) - smoothstep(19.5, 20.5, localHour);
+    float nightWeight = 1.0 - dawn - noon - dusk;
+
+    float home = clamp((zoom - 0.28) / 0.67, 0.0, 1.0);
+    float awake = 1.0 - ambient;
+    float travel = awake * (0.40 + 0.60 * home);
+
+    vec2 screen = (gl_FragCoord.xy - 0.5 * resolution - aodShift * ambient) / width;
+
+    vec2 dawnShift  = vec2(-0.20, -0.11 * portrait);
+    vec2 noonShift  = vec2( 0.008, -0.07 * portrait);
+    vec2 duskShift  = vec2(-0.07, -0.08 * portrait);
+    vec2 nightShift = vec2( 0.00, -0.06 * portrait);
+    vec2 baseShift = nightShift * nightWeight + dawnShift * dawn + noonShift * noon + duskShift * dusk;
+    vec2 drift = baseShift * travel;
+
+    float closeUp = 0.20 * dawn + 0.056 * noon + 0.045 * dusk;
+    float awakeRadius = (mix(0.380, 0.425, home) + closeUp * (0.30 + 0.70 * home)) * mix(0.86, 1.0, portrait);
+    float radius = mix(0.492, awakeRadius, awake);
+    vec2 p = (screen - drift) / radius;
+    float r = length(p);
+
+    float sl = sin(center.y), cl = cos(center.y);
+    float d = sun.x - center.x;
+    vec3 s = normalize(vec3(sin(d) * cos(sun.y), sin(sun.y), cos(d) * cos(sun.y)));
+    vec3 view = vec3(0.0, sl, cl);
+    vec3 up = vec3(0.0, cl, -sl);
+    vec3 right = vec3(1.0, 0.0, 0.0);
+
+    if (ambient > 0.999) {
+        color = vec4(computeAodRing(p, r, right, up, view, s), 1.0);
+        return;
+    }
+
+    float tiltAngle = (0.14 * dawn + 0.08 * dusk) * travel;
+    vec3 camForward = normalize(view - up * sin(tiltAngle) + right * (0.06 * dawn * travel));
+    vec3 camRight = normalize(cross(up, camForward));
+    vec3 camUp = cross(camForward, camRight);
+
+    float dist = mix(4.6, 2.85, zoom) - closeUp * home * 0.75;
+    vec3 ro = dist * camForward;
+    float sinAlpha = 1.0 / dist;
+    float tanAlpha = sinAlpha / sqrt(max(0.001, 1.0 - sinAlpha * sinAlpha));
+    vec3 rd = normalize(-camForward + (p.x * camRight + p.y * camUp) * tanAlpha);
+
+    float b = dot(ro, rd);
+    float c = dot(ro, ro) - R_EARTH * R_EARTH;
+    float disc = b * b - c;
+    float pxEdge = 1.3 / (radius * width);
+    float planetCov = 1.0 - smoothstep(1.0 - pxEdge, 1.0 + pxEdge, r);
+    bool evalPlanet = r < 1.0 + pxEdge;
+
+    float tPlanet = evalPlanet ? (-b - sqrt(max(0.0, disc))) : 20.0;
+
+    vec3 transmittance;
+    vec3 atmos = computeAtmosphere(ro, rd, s, evalPlanet ? tPlanet : 20.0, transmittance);
+
+    float daySideScreen = smoothstep(-0.3, 0.5, dot(camForward, s));
+    float nightExposure = mix(1.0, 0.22, daySideScreen) * awake;
+
+    vec3 spaceBg = vec3(0.0);
+    if (planetCov < 0.999) {
+        vec2 farSky  = (screen - 0.12 * drift) / (1.0 + 0.085 * travel);
+        vec2 nearSky = (screen - 0.29 * drift) / (1.0 + 0.21 * travel);
+        vec3 st = starLayer(farSky, 40.0, 0.00088, 0.87) + starLayer(nearSky, 15.0, 0.00148, 0.855);
+        vec3 skyDir = normalize(rd + vec3(center.x * 0.15, 0.0, 0.0));
+        spaceBg = st * (0.35 + 0.65 * nightExposure) + milkyWay(skyDir, nightExposure);
+    }
+
+    // Whisper-subtle 557.7nm oxygen limb airglow on the dark horizon.
+    float bCross = length(cross(ro, rd));
+    float altBand = exp(-pow(abs(bCross - 1.016) / 0.007, 2.0));
+    vec3 mpAir = normalize(ro + rd * max(0.0, -b));
+    float limbAirglow = altBand * (1.0 - smoothstep(-0.35, 0.05, dot(mpAir, s))) * 0.022 * (1.0 - planetCov);
+    vec3 spaceHdr = spaceBg + atmos + vec3(0.16, 0.52, 0.32) * limbAirglow;
+
+    vec3 planetHdr = spaceHdr;
+    if (evalPlanet) {
+        vec3 n = normalize(ro + rd * tPlanet);
+        vec2 uv = sphereUV(n);
+        float mu = dot(n, s);
+        float facing = max(0.0, dot(n, -rd));
+
+        vec3 srgbBase = texture(dayMap, uv).rgb;
+        vec3 base = toLinear(srgbBase);
+        // GMT SRTM15+ terrain slopes, packed by build_earth_terrain.py.
+        vec3 relief = texture(terrain, uv).rgb;
+        float water = relief.b * (1.0 - smoothstep(0.52, 0.78, srgbBase.r));
+        vec2 slope = (relief.rg * 255.0 - 128.0) / 640.0;
+        vec3 east = normalize(vec3(n.z, 0.0, -n.x) + vec3(1e-7, 0., 0.));
+        vec3 north = cross(n, east);
+        vec3 nRelief = normalize(n + (east * slope.x + north * slope.y) * (1.0 - water) * 4.0);
+
+        vec3 oceanAlbedo = mix(vec3(0.002, 0.012, 0.038), vec3(0.005, 0.045, 0.085), smoothstep(0.15, 0.55, srgbBase.b));
+        vec3 landAlbedo = base * vec3(0.96, 1.02, 0.94);
+        vec3 albedo = mix(landAlbedo, oceanAlbedo, water);
+
+        vec3 sunTr = sunTransmittance(n * 1.002, s);
+        float ndl = max(0.0, dot(mix(n, nRelief, 0.65), s));
+        float softTerminator = smoothstep(-0.08, 0.06, mu);
+
+        float cRaw = texture(clouds, uv).r;
+        float cloud = pow(cRaw, 2.15) * (1.0 - 0.35 * smoothstep(0.72, 0.96, abs(n.y)));
+        float cDx = texture(clouds, uv + vec2(0.0012, 0.0)).r;
+        float cDy = texture(clouds, uv + vec2(0.0, 0.0012)).r;
+        vec3 nCloud = normalize(n + (east * (cRaw - cDx) + north * (cDy - cRaw)) * 2.0);
+        float cloudNdl = max(0.0, dot(nCloud, s));
+
+        vec3 sTan = s - n * mu;
+        vec2 shadowUV = sphereUV(normalize(n + sTan * (0.005 + 0.0035 * (1.0 - max(0.0, mu)))));
+        float cloudShadow = pow(texture(clouds, shadowUV).r, 2.15);
+
+        vec3 skyAmbient = vec3(0.032, 0.072, 0.160) * smoothstep(-0.22, 0.35, mu);
+        vec3 daySurface = albedo * (sunTr * ndl * 3.15 * (1.0 - cloudShadow * 0.62) + skyAmbient);
+
+        vec3 hVec = normalize(s - rd);
+        float ndh = max(0.0, dot(n, hVec));
+        float fresnel = 0.02 + 0.98 * pow(max(0.0, 1.0 - facing), 5.0);
+        float glint = pow(ndh, 46.0) * 0.11 + pow(ndh, 205.0) * 0.35;
+        vec3 skyReflect = mix(vec3(0.04, 0.12, 0.28), vec3(0.95, 0.55, 0.28), exp(-max(0.0, mu) * 6.0));
+        daySurface += water * (sunTr * glint * 0.92 * (1.0 - cloudShadow * 0.85) + fresnel * skyReflect * 0.35 * smoothstep(-0.1, 0.3, mu));
+
+        float cosViewSun = dot(rd, s);
+        float forwardMie = pow(max(0.0, cosViewSun), 6.0) * 0.28;
+        vec3 cloudLit = mix(vec3(0.015, 0.032, 0.065), vec3(0.98, 0.97, 0.95), smoothstep(-0.08, 0.15, mu))
+                      * (sunTr * (0.20 + 1.05 * cloudNdl + forwardMie) + skyAmbient * 1.2);
+        // Blend in perceptual space to keep terrain visible through diffuse cloud veils.
+        vec3 dayCombined = mix(sqrt(max(daySurface, vec3(0.0))), sqrt(max(cloudLit, vec3(0.0))), cloud * 0.70);
+        dayCombined *= dayCombined;
+
+        float nightMask = (1.0 - smoothstep(-0.18, 0.06, mu));
+        float cLight = toLinear(texture(nightMap, uv).rgb).r;
+        float cHalo = toLinear(textureLod(nightMap, uv, 2.2).rgb).r;
+        vec3 cityColor = mix(vec3(1.0, 0.52, 0.16), vec3(1.0, 0.84, 0.56), smoothstep(0.15, 0.75, cLight));
+        vec3 cities = (1.0 - 0.68 * cloud) * (cityColor * pow(cLight, 0.80) * 1.50 + vec3(0.75, 0.32, 0.08) * cHalo * 0.48);
+        cities += cloud * (1.0 - cloud * 0.35) * vec3(0.90, 0.45, 0.14) * cHalo * 0.55;
+
+        float activity = textureLod(storms, uv, 2.2).a;
+        float pulse = pow(max(0.0, sin(clock * 1.884956 + 4.0 * sin(uv.x * 35.0 + uv.y * 17.0))), 16.0);
+        vec3 stormLight = stormEnabled * min(1.0, activity * 3.0) * pulse * cloud * vec3(0.32, 0.44, 0.85);
+
+        vec3 nightBase = albedo * 0.015 + vec3(0.006, 0.010, 0.022) * cloud + cities + stormLight;
+        vec3 surface = mix(dayCombined, nightBase, nightMask * (1.0 - softTerminator * 0.35));
+        planetHdr = surface * transmittance + atmos;
+    }
+
+    vec3 hdr = mix(spaceHdr, planetHdr, planetCov);
+    vec3 finalRgb = toSrgb(acesFilm(hdr * 1.15));
+
+    // Interleaved gradient noise dithering to prevent 8-bit OLED shadow banding.
+    float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+    finalRgb = clamp(finalRgb + (ign - 0.5) / 255.0 * step(0.002, dot(finalRgb, vec3(1.0))), 0.0, 1.0);
+
+    if (ambient > 0.001) {
+        finalRgb = mix(finalRgb, computeAodRing(p, r, right, up, view, s), ambient);
+    }
+
+    color = vec4(finalRgb, 1.0);
 }

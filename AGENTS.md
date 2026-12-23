@@ -22,33 +22,43 @@ The engine uses a dedicated libGDX DEX, shader compatibility patches and separat
 
 Marvelous Earth uses OpenGL ES 3, NASA Blue Marble and Black Marble imagery, satellite cloud maps from Live Cloud Maps, and NOAA nowCOAST regional lightning density. Flashes are animated visualizations of density, not individual observed strikes. Open-Meteo supplies cached forecasts. Users may choose a city or request a foreground location fix, rounded to 0.1 degree for weather requests. Location is not continuously tracked. Cloud and lightning freshness depends on upstream availability.
 
-### Camera and lighting in v1.4.2
+### Camera and lighting in v1.5.1 (shukdex/orbital-window-v2)
 
 - `MarvelousEarth.java` reads the phone’s local clock for framing. `Globe.java` passes `localHour` to `work/earth/assets/marvelous/globe.frag`. Keep the Java `changingView` refresh windows and the shader’s `smoothstep` boundaries in sync. During a blend the visible globe refreshes at least every two seconds.
-- The local Pixel 3 port’s `EarthEngine.getCameraPositionIndex(Date)` selects three views using elapsed time since local midnight. Marvelous Earth blends between its own views over an hour around each cutoff.
+- `globe.frag` uses linear-space lighting, ACES filmic tone mapping, interleaved gradient noise dithering, single-pass Rayleigh/Mie/Ozone atmospheric scattering, 557.7 nm night-limb airglow, Schlick Fresnel ocean reflections, cloud bump relief, cloud-diffused night city lights, and a subtle Milky Way backdrop.
+- `Globe.java` caches uniform locations once on `open()`, throttles `File.lastModified()` map checks to 5 s, enables up to 4× anisotropic filtering when supported, and samples a 2 px `aodShift` on AOD redraws. `EarthControls.java` accepts `2048×1024` through `4096×2048` Live Cloud Maps (`4096×2048` requested by default).
 - Solar lighting uses UTC and geographic coordinates independently of framing. In Your Location mode keep the selected point fixed on Earth. Only Orbit should rotate the globe. Keep launcher touch events, page offsets and launcher zoom disconnected from the camera.
 
 | Phone-local time | View |
 | --- | --- |
-| 04:30–05:30 | Move toward the left and zoom in |
-| 05:30–11:30 | Morning close-up from the left |
-| 11:30–12:30 | Return toward the center |
-| 12:30–16:30 | Centered afternoon close-up |
-| 16:30–17:30 | Pull back to show the full globe |
-| 17:30–04:30 | Wide, centered night view |
+| 04:30–05:30 | Blend into oblique dawn close-up from the left |
+| 05:30–09:30 | Morning close-up with oblique orbital horizon tilt |
+| 09:30–10:30 | Blend toward centered afternoon macro view |
+| 10:30–16:00 | Centered afternoon macro view (lowered slightly in portrait) |
+| 16:00–17:00 | Blend toward golden-hour terminator framing |
+| 17:00–19:30 | Sunset/dusk orbital view with subtle tilt |
+| 19:30–20:30 | Pull back to show the full night globe |
+| 20:30–04:30 | Wide, centered night view |
+
+### Shader data
+
+- The generated textures are bundled. Rebuild only when the model changes. Run `python3 work/build_earth_sunlight.py` with NumPy and Pillow to integrate atmospheric transmission. Keep radii and scattering constants synchronized with `globe.frag`.
+- Run `python3 work/build_earth_terrain.py TILE_DIRECTORY` with both original S90W180 and S90E000 JP2 tiles from [GMT Earth Relief](https://www.generic-mapping-tools.org/remote-datasets/earth-relief.html) at 04m pixel registration. The script packs tangent slopes and a sea-level mask from SRTM15+ v2.7 ([Tozer et al., 2019](https://doi.org/10.1029/2019EA000658)). Below-sea-level land can be misclassified. Neither JP2 file belongs in the APK.
+- Keep v1.4.2 as the visual reference. Verify GLSL ES with `glslangValidator -l work/earth/assets/marvelous/globe.vert work/earth/assets/marvelous/globe.frag`. Avoid reversed smoothstep edges and negative pow bases.
 
 ### Lock, wake and unlock
 
-- On lock, Earth and both star layers contract and fade over 650 ms. The illuminated outline spans 98.4% of the shorter screen dimension. Stop scheduling frames once doze settles.
+- On lock, Earth, Milky Way and both star layers contract and fade over 650 ms into a 98.4%-width rim. The `aod_style` preference selects Classic Halo (0), Solar Crescent (1) or Living Earth (2, default, complete rim and faint city lights). An explicit v1.5.0 `aod_cities` preference maps to Crescent or Living Earth. Stop scheduling frames once doze settles.
 - On wake, reveal Earth over 1,250 ms. The optional outline switch keeps the rim visible while the phone remains locked. Unlock zooms toward Home over 2,600 ms. Nearby stars spread farther than distant stars. Reverse interrupted transitions from the current frame.
-- Preserve the v1.4.0 perspective, ocean reflections, cloud shadows, twilight and softened storm lighting. The v1.4.1 stationary stars and 94% rim were superseded in v1.4.2.
 
 ## Verification
 
 1. Check `adb devices -l` and `adb shell dumpsys wallpaper`. Confirm authorization for the intended screens before replacing a wallpaper.
 2. Check preview, city selection, location permission, Orbit, Home and Lock assignment. Swipe between launcher pages and confirm the scene stays put.
 3. Test lock, wake, unlock and waking mid-fade. With AOD wallpaper enabled, confirm the ring visually while `adb shell dumpsys power` reports Dozing. Some devices hide the wallpaper surface. If an update installs during doze and the ring is missing, wake and lock once, then repeat the check.
-4. Render simulated local hours in a shader harness without changing the phone clock. Check the three views and their boundaries. Review logcat for renderer resets and fatal errors.
+4. Render simulated local hours in a shader harness without changing the phone clock. Check all four views and their boundaries. Review logcat for renderer resets and fatal errors.
+
+For the local v1.5.1 review build (16000501), the signed APK updated v1.5.0 on the Galaxy S26+. Verified both wallpaper assignments, New York and Tokyo preview, Orbit selection, three style choices in the picker, Living Earth doze, interrupted wake and unlock. Restored New York and Your Location. The last wallpaper buffer timestamp stayed unchanged between settled doze samples. One SurfaceFlinger wake sample per build showed 16.7 ms median and 20.8 ms p90 presentation intervals on both v1.5.0 and v1.5.1. This is a spot check. Sustained performance and battery impact are unknown. Desktop shader tests covered all four views, their blend boundaries and all three AOD styles. Aurora was a separate concept render only. Hold publication for review.
 
 For v1.4.2, the Galaxy S26+ ran Home and Lock during the evening blend. Repeated doze, wake and unlock checks showed the larger ring and moving stars. The first doze capture immediately after installation was blank. The ring returned after waking and locking. Morning, afternoon and night were rendered with simulated hours. Other devices and long-term battery impact remain unverified.
 
