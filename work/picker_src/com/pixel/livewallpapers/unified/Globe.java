@@ -21,7 +21,9 @@ final class Globe {
     private EGLContext context = EGL_NO_CONTEXT;
     private EGLSurface window = EGL_NO_SURFACE;
     private int program;
-    private final int[] maps = new int[10];
+    private final int[] maps = new int[13];
+    private final Celestial sky = new Celestial();
+    private int uMoon, uSky, uSeason, loadedMonth;
     private final long[] versions = {-1, -1, -1, -1, -1, -1, -1, -1, -1};
     private long lastStatCheck;
     private float maxAnisotropy = 1f;
@@ -82,6 +84,9 @@ final class Globe {
         uResolution = uniform("resolution");
         uCenter = uniform("center");
         uSun = uniform("sun");
+        uMoon = uniform("moon");
+        uSky = uniform("skyAngles");
+        uSeason = uniform("season");
         uClock = uniform("clock");
         uStormEnabled = uniform("stormEnabled");
         uZoom = uniform("zoom");
@@ -99,9 +104,11 @@ final class Globe {
         uFlow=uniform("flowOn");
         uBlend=uniform("cloudMix");
         glGenTextures(maps.length, maps, 0);
-        String[] names = {"dayMap", "nightMap", "clouds", "storms", "terrain", "sunlight", "ovation", "previousClouds", "motionField", "countryMask"};
+        String[] names = {"dayMap", "nightMap", "clouds", "storms", "terrain", "sunlight", "ovation", "previousClouds", "motionField", "countryMask", "nextMonth", "starMap", "luna"};
         for (int i = 0; i < maps.length; i++) glUniform1i(uniform(names[i]), i);
-        texture(0, "day.jpg");
+        loadedMonth = 0;
+        texture(11, "stars.png");
+        texture(12, "luna.jpg");
         texture(1, "night.jpg");
         texture(4, "terrain.png");
         texture(5, "sunlight.png");
@@ -141,16 +148,18 @@ final class Globe {
 
     private void texture(int slot, String name, boolean enabled) throws IOException {
         File file = new File(app.getFilesDir(), slot==2?"ir.jpg":name);
-        long stamp = enabled && (slot == 2 || slot == 3 || slot >= 6) ? file.lastModified() : 0;
-        if (versions[slot] == stamp) return;
+        boolean dynamic = slot == 2 || slot == 3 || (slot >= 6 && slot <= 8);
+        long stamp = enabled && dynamic ? file.lastModified() : 0;
+        if (dynamic && versions[slot] == stamp) return;
         BitmapFactory.Options options = new BitmapFactory.Options();
-        if (slot==7 || (preview && (slot==0 || slot==1 || slot==2 || slot==4))) options.inSampleSize=2;
+        if (slot==7 || (preview && (slot==0 || slot==10 || slot==1 || slot==2 || slot==4))) options.inSampleSize=2;
         Bitmap bitmap = stamp > 0 ? BitmapFactory.decodeFile(file.getPath(),options) : null;
-        if (bitmap == null && (slot == 3 || slot>=6)) bitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+        if (bitmap == null && dynamic && slot!=2) bitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
         if (bitmap == null) {
             int[] limit = new int[1];
             glGetIntegerv(GL_MAX_TEXTURE_SIZE, limit, 0);
-            if (slot == 0 && limit[0] < 5400) options.inSampleSize = 2;
+            if ((slot == 0 || slot == 10 || slot == 11) && limit[0] < 4096) options.inSampleSize = 2;
+            if (slot == 11) options.inPreferredConfig = Bitmap.Config.RGB_565;
             try (InputStream in = app.getAssets().open("marvelous/" + name)) {
                 bitmap = BitmapFactory.decodeStream(in, null, options);
             }
@@ -162,13 +171,13 @@ final class Globe {
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-        if (slot < 3 && maxAnisotropy > 1f) {
+        if ((slot < 3 || slot == 10) && maxAnisotropy > 1f) {
             glTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, maxAnisotropy);
         }
         GLUtils.texImage2D(GL_TEXTURE_2D, 0, bitmap, 0);
         bitmap.recycle();
         glGenerateMipmap(GL_TEXTURE_2D);
-        versions[slot] = stamp;
+        if (dynamic) versions[slot] = stamp;
     }
 
     private int frameWidth,frameHeight;
@@ -194,12 +203,21 @@ final class Globe {
 
         }
         boolean fresh = versions[3] > now - 1800000;
-        double days = now / 86400000.0 - 10957.5;
+        sky.update(now);
+        if (loadedMonth != sky.month) {
+            texture(0, "month" + sky.month + ".jpg");
+            texture(10, "month" + (sky.month % 12 + 1) + ".jpg");
+            loadedMonth = sky.month;
+        }
+        glUniform1f(uSeason, sky.blend);
+        glUniform3f(uMoon, (float)(sky.ra - sky.sidereal), (float)sky.dec, (float)sky.distance);
+        glUniform2f(uSky, (float)sky.sidereal, (float)(sky.days / 36525.0));
+        double days = sky.days;
         double anomaly = toRadians(357.529 + .98560028 * days);
         double lambda = toRadians(280.459 + .98564736 * days + 1.915 * sin(anomaly) + .020 * sin(2 * anomaly));
         double tilt = toRadians(23.439);
         double sunLat = asin(sin(tilt) * sin(lambda));
-        double sunLon = atan2(cos(tilt) * sin(lambda), cos(lambda)) - toRadians(280.46061837 + 360.98564736629 * days);
+        double sunLon = atan2(cos(tilt) * sin(lambda), cos(lambda)) - sky.sidereal;
 
         // Sample the shift on a redraw. Never wake the renderer just to shift AOD.
         float shiftX = 0f, shiftY = 0f;

@@ -1,0 +1,20 @@
+Marvelous Earth — Celestial
+
+Seasonal surface textures, resized from NASA Earth Observatory Blue Marble
+Next Generation monthly base maps (2004), NASA Goddard Space Flight Center,
+Reto Stöckli, NASA Earth Observatory.
+https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-map/
+
+Lunar albedo, resized from the NASA Scientific Visualization Studio CGI Moon Kit.
+NASA/GSFC/Arizona State University, LRO Lunar Reconnaissance Orbiter Camera.
+https://svs.gsfc.nasa.gov/4720/
+
+stars.png is adapted from David Nash's HYG Stellar Database v4.0.
+https://github.com/astronexus/HYG-Database/tree/main/hyg/CURRENT
+Selected stars through visual magnitude 6.5, excluding the Sun, projected
+J2000 coordinates, compressed brightness, tinted from B-V, and rasterized.
+The star texture is distributed under Creative Commons Attribution-ShareAlike
+4.0 International (CC BY-SA 4.0), https://creativecommons.org/licenses/by-sa/4.0/
+
+Lunar model follows Paul Schlyter, Computing planetary positions.
+https://www.stjarnhimlen.se/comp/ppcomp.html

@@ -22,6 +22,14 @@ The engine uses a dedicated libGDX DEX, shader compatibility patches and separat
 
 Marvelous Earth uses OpenGL ES 3, NASA Blue Marble and Black Marble imagery, EUMETView infrared maps with a Live Cloud Maps fallback, NOAA OVATION aurora forecasts and NOAA nowCOAST regional lightning density. Flashes are animated visualizations of density, not individual observed strikes. Open-Meteo supplies cached forecasts. Users may choose a city or request a foreground location fix, rounded to 0.1 degree for weather requests. Location is not continuously tracked. Cloud and lightning freshness depends on upstream availability.
 
+### Celestial v1.7.0 · shukdex/celestial
+
+- Both the picker and wallpaper use Celestial.java and Globe.java. Keep Greenwich sidereal rotation continuous. The approximate lunar orbit updates once per UTC minute, without a network request. The disk is true angular size and can be offscreen or behind Earth. Moonlight varies with phase, altitude and distance. Exposure is artistic. No eclipse shadows or lunar libration are simulated.
+- Star positions use HYG v4.0 (8,920 stars through magnitude 6.5), with approximate precession and a procedural Milky Way aligned to the Galactic plane. This replaces the old two synthetic star layers. Camera perspective drives the star motion. Preserve the early AOD return and First Light reveal.
+- Blend NASA 2004 monthly surface composites between successive 15ths UTC. Only two adjacent seasonal maps reside on the GPU. These are typical seasonal colors and snow, independent of the current satellite cloud layer. Texture units 0 and 10 hold these maps, 11 holds stars, 12 holds lunar albedo.
+- Regenerate offline assets with `python3 work/build_celestial.py <cache-directory>` using Pillow and NumPy. Include assets/marvelous/CREDITS.txt and keep the adapted star texture under CC BY-SA 4.0.
+- Run CelestialTest with assertions enabled for JPL Horizons comparisons and leap-year and December rollover checks. Desktop shader simulations covered January, July, moonlit night, full disk and crescent. Hardware testing is pending for v1.7.0, including preview memory use, AOD, unlock and sustained performance.
+
 ### First Light v1.6.2 · shukdex/first-light
 
 - Lock style 2 is now First light. It replaces Country trace in place. Keep Full Earth and AOD outline selections intact. Aurora remains independent.

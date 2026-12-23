@@ -2,6 +2,12 @@
 
 A unified, standalone Android live wallpaper setter and engine port combining Google Pixel 1 through Pixel 5 live wallpapers (72 wallpaper services and variations) into a single installable `arm64-v8a` APK for Android 10 through Android 16+ (`minSdk 29`, `targetSdk 35`).
 
+## Marvelous Earth · Celestial
+
+The original Marvelous Earth wallpaper is included alongside the Pixel collection. Its orbital camera sees a phase-lit Moon only when the viewing geometry allows. Moonlight can illuminate the oceans and clouds while the Moon is outside the frame. The sky uses 8,920 catalog stars and an illustrated Milky Way. Seasons blend twelve NASA Blue Marble composites from 2004. The seasonal maps, Moon and stars work offline.
+
+[Celestial data credits and licenses](work/earth/assets/marvelous/CREDITS.txt) include NASA imagery and David Nash’s HYG v4.0. The adapted star texture is licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
 ## Overview
 
 - **72 Live Wallpaper Variations** across Pixel 1, Pixel 2, Pixel 3 (U18), Pixel 4, Pixel 4a (Eclipse), and Pixel 5, built from standalone full-asset ports rather than Play Store dynamic-feature stubs.

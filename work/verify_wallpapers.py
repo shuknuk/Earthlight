@@ -29,7 +29,10 @@ def verify(apk):
         raise ValueError("Pixel 5 thumbnail URIs do not match registered providers")
 
     with zipfile.ZipFile(apk) as archive:
-        for name in ("globe.vert", "globe.frag", "day.jpg", "night.jpg", "clouds.jpg", "terrain.png", "sunlight.png", "countries.gz"):
+        assets = ("globe.vert", "globe.frag", "luna.jpg", "stars.png", "CREDITS.txt",
+                  "night.jpg", "clouds.jpg", "terrain.png", "sunlight.png", "countries.gz",
+                  *(f"month{i}.jpg" for i in range(1, 13)))
+        for name in assets:
             archive.getinfo(f"assets/marvelous/{name}")
         for ext in ("vert", "frag"):
             archive.getinfo(f"assets/glsl/postprocessing/base.{ext}")

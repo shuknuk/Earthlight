@@ -3,7 +3,10 @@ precision highp float;
 
 uniform vec2 resolution, origin, center, sun, aodShift;
 uniform sampler2D dayMap, nightMap, clouds, storms, terrain, sunlight, ovation, previousClouds, motionField;
-uniform highp sampler2D countryMask;
+uniform highp sampler2D countryMask, nextMonth, starMap, luna;
+uniform vec3 moon; // sublunar longitude, declination, distance in Earth radii
+uniform vec2 skyAngles; // Greenwich sidereal angle and Julian centuries
+uniform float season;
 uniform float traceOn, reveal;
 uniform float infrared, auroraOn, flowOn, cloudMix, cloudClock;
 uniform float clock, stormEnabled, zoom, ambient, localHour, aodStyle;
@@ -22,12 +25,6 @@ vec3 toSrgb(vec3 c)   { return pow(max(c, vec3(0.0)), vec3(1.0 / 2.2)); }
 vec3 acesFilm(vec3 x) {
     const float a = 2.51, b = 0.03, c = 2.43, d = 0.59, e = 0.14;
     return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
-}
-
-float hash12(vec2 p) {
-    vec3 a = fract(p.xyx * vec3(0.1031, 0.1030, 0.0973));
-    a += dot(a, a.yzx + 33.33);
-    return fract((a.x + a.y) * a.z);
 }
 
 float hash13(vec3 p) {
@@ -58,29 +55,46 @@ float fbm3(vec3 p) {
     return v;
 }
 
-// Seed stars in sky coordinates so each depth layer preserves identity during motion.
-vec3 starLayer(vec2 pos, float cells, float size, float cutoff) {
-    vec2 grid = pos * cells;
-    vec2 id = floor(grid);
-    float seed = hash12(id);
-    if (seed < cutoff) return vec3(0.0);
-    vec2 jitter = vec2(hash12(id + 23.1), hash12(id - 17.7)) - 0.5;
-    vec2 delta = (fract(grid) - 0.5 - 0.72 * jitter) / (cells * size);
-    float d2 = dot(delta, delta);
-    float mag = (seed - cutoff) / (1.0 - cutoff);
-    float b = pow(mag, 2.7);
-    float temp = hash12(id + 49.3);
-    vec3 tint = temp < 0.35 ? vec3(0.68, 0.82, 1.0)
-              : temp < 0.75 ? vec3(0.98, 0.96, 0.92)
-                            : vec3(1.0, 0.82, 0.62);
-    return tint * (0.105 + 0.87 * b) * (exp(-d2) + 0.026 * exp(-0.12 * d2));
+// Rotate local east/north/meridian rays into the HYG J2000 frame.
+// Inverse precession to first order, using the same sidereal clock as the Sun.
+vec3 catalogRay(vec3 ray) {
+    float t=skyAngles.y;
+    float a=center.x+skyAngles.x-.022361*t;
+    vec3 q=vec3(ray.z*cos(a)-ray.x*sin(a),ray.z*sin(a)+ray.x*cos(a),ray.y);
+    float b=.009717*t;
+    return vec3(q.x*cos(b)+q.z*sin(b),q.y,q.z*cos(b)-q.x*sin(b));
+}
+
+vec3 lunarDisk(vec3 sky, vec3 ro, vec3 rd, vec3 lm, vec3 s, float pixel) {
+    vec3 offset=lm-ro;
+    if (dot(offset,rd)<0.) return sky;
+    // Cross product remains accurate for a tiny disk at ~60 Earth radii.
+    vec3 impact=cross(rd,cross(rd,offset))/.2724;
+    float r=length(impact);
+    float edge=clamp(pixel*length(offset)/.2724,.012,.45);
+    if (r>1.+edge) return sky;
+    vec3 n=normalize(impact-rd*sqrt(max(0.,1.-r*r)));
+    vec3 face=-normalize(lm);
+    // Approximate fixed lunar pole, near side faces Earth (no libration).
+    float pole=4.71239-skyAngles.x-center.x;
+    vec3 north=vec3(.398*sin(pole),.917,.398*cos(pole));
+    vec3 east=normalize(cross(north,face));
+    north=cross(face,east);
+    vec2 coord=vec2(.5+atan(dot(n,east),dot(n,face))/(2.*PI),
+                    .5-asin(clamp(dot(n,north),-1.,1.))/PI);
+    vec3 rock=textureLod(luna,coord,max(0.,log2(edge*70.))).rgb;
+    float lit=max(0.,dot(n,s));
+    float earthshine=.014*max(0.,dot(face,n))*(.5-.5*dot(face,s));
+    vec3 light=vec3(1.,.965,.89)*1.65*lit/(lit+max(.02,-dot(n,rd)))+
+               vec3(.52,.71,1.)*earthshine;
+    return mix(sky,rock*light,1.-smoothstep(1.-edge,1.+edge,r));
 }
 
 vec3 milkyWay(vec3 dir, float nightExposure) {
-    vec3 galNormal = normalize(vec3(0.45, 0.52, -0.72));
+    vec3 galNormal = vec3(-.867666,-.198076,.455984);
     float planeDist = dot(dir, galNormal);
     float band = exp(-planeDist * planeDist * 42.0);
-    float core = smoothstep(-0.1, 0.9, dot(dir, normalize(vec3(-0.75, -0.25, -0.60))));
+    float core = smoothstep(-0.1, 0.9, dot(dir, vec3(-.054876,-.873437,-.483835)));
     float fineCloud = fbm3(dir * 16.0);
     float broadCloud = fbm3(dir * 5.5);
     float rift = smoothstep(0.46, 0.72, fbm3(dir * 19.0 + 4.2));
@@ -298,13 +312,16 @@ void main() {
     float daySideScreen = smoothstep(-0.3, 0.5, dot(camForward, s));
     float nightExposure = mix(1.0, 0.22, daySideScreen) * awake;
 
+    float md=moon.x-center.x;
+    vec3 lm=moon.z*vec3(sin(md)*cos(moon.y),sin(moon.y),cos(md)*cos(moon.y));
     vec3 spaceBg = vec3(0.0);
     if (planetCov < 0.999) {
-        vec2 farSky  = (screen - 0.12 * drift) / (1.0 + 0.085 * travel);
-        vec2 nearSky = (screen - 0.29 * drift) / (1.0 + 0.21 * travel);
-        vec3 st = starLayer(farSky, 40.0, 0.00088, 0.87) + starLayer(nearSky, 15.0, 0.00148, 0.855);
-        vec3 skyDir = normalize(rd + vec3(center.x * 0.15, 0.0, 0.0));
-        spaceBg = st * (0.35 + 0.65 * nightExposure) + milkyWay(skyDir, nightExposure);
+        vec3 q=catalogRay(rd);
+        vec2 uv=vec2(atan(q.y,q.x)/(2.*PI),.5-asin(clamp(q.z,-1.,1.))/PI);
+        float pixel=tanAlpha/(radius*width);
+        vec3 st=textureLod(starMap,uv,0.).rgb;
+        spaceBg=st*sqrt(st)*(.22+.66*nightExposure)+milkyWay(q,nightExposure);
+        spaceBg=lunarDisk(spaceBg,ro,rd,lm,s,pixel)*transmittance;
     }
 
     // Whisper-subtle 557.7nm oxygen limb airglow on the dark horizon.
@@ -336,7 +353,7 @@ void main() {
         float mu = dot(n, s);
         float facing = max(0.0, dot(n, -rd));
 
-        vec3 srgbBase = texture(dayMap, uv).rgb;
+        vec3 srgbBase = mix(texture(dayMap, uv).rgb, texture(nextMonth, uv).rgb, season);
         vec3 base = toLinear(srgbBase);
         // GMT SRTM15+ terrain slopes, packed by build_earth_terrain.py.
         vec3 relief = texture(terrain, uv).rgb;
@@ -396,6 +413,17 @@ void main() {
         vec3 stormLight = stormEnabled * min(1.0, activity * 3.0) * pulse * cloud * vec3(0.32, 0.44, 0.85);
 
         vec3 nightBase = albedo * 0.015 + vec3(0.006, 0.010, 0.022) * cloud + cities + stormLight;
+        // Night-adapted exposure. The disk and the water reflection use the
+        // same Moon vector, including surface parallax and horizon clipping.
+        vec3 l=normalize(lm-n);
+        float altitude=dot(n,l);
+        float phase=clamp(.5-.5*dot(l,s),0.,1.);
+        float strength=phase*phase*smoothstep(0.,.16,altitude)*pow(60.27/moon.z,2.);
+        vec3 halfMoon=normalize(l-rd);
+        float glimmer=max(0.,dot(n,halfMoon));
+        float spec=(.20*pow(glimmer,110.)+.80*pow(glimmer,590.))*water*(1.-cloud);
+        float diffuse=max(0.,dot(nCloud,l))*cloud*.044+max(0.,altitude)*.033;
+        nightBase+=vec3(.49,.69,1.)*strength*(diffuse*(albedo+.20)+.089*spec);
         vec3 surface = mix(dayCombined, nightBase, nightMask * (1.0 - softTerminator * 0.35));
         planetHdr = surface * transmittance + atmos;
     }
