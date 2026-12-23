@@ -26,7 +26,7 @@ final class Globe {
     private long lastStatCheck;
     private float maxAnisotropy = 1f;
 
-    private int uTrace, maskCode=-1;
+    private int uTrace, uReveal, maskCode=-1;
     private CountryMask countries;
     private int uInfrared, uOrigin, uAurora, uCloudClock, uFlow, uBlend;
     private final boolean preview;
@@ -91,6 +91,7 @@ final class Globe {
         uAodStyle = uniform("aodStyle");
 
         uTrace=uniform("traceOn");
+        uReveal=uniform("reveal");
         uInfrared=uniform("infrared");
         uOrigin=uniform("origin");
         uAurora=uniform("auroraOn");
@@ -177,7 +178,7 @@ final class Globe {
         glClear(GL_COLOR_BUFFER_BIT);
     }
 
-    boolean draw(int w, int h, double lat, double lon, long now, float zoom, float ambient, float hour, int aodStyle) throws IOException {
+    boolean draw(int w, int h, double lat, double lon, long now, float zoom, float ambient, float reveal, float hour, int aodStyle) throws IOException {
         long tick = android.os.SystemClock.elapsedRealtime();
         if (versions[2] < 0 || tick - lastStatCheck >= 5000) {
             lastStatCheck = tick;
@@ -218,6 +219,7 @@ final class Globe {
         boolean trace=EarthControls.lockStyle(settings)==2;
         bindCountry(settings,trace);
         glUniform1f(uTrace,trace ? 1 : 0);
+        glUniform1f(uReveal,reveal);
         boolean aurora=settings.getBoolean("aurora",true) && EarthField.valid(versions[6],now);
         glUniform1f(uAurora,aurora ? 1 : 0);
         glUniform1f(uCloudClock,(now%240000L)/240000f);

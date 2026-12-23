@@ -129,7 +129,7 @@ final class EarthControls {
         Spinner style=choice(aod,new String[]{"Classic Halo","Solar Crescent","Living Earth"},aodStyle(settings));
         LinearLayout lock=row(body,50);
         lock.addView(label(ctx,"Lock style",muted,14),pad*5,-2);
-        Spinner lockChoice=choice(lock,new String[]{"Full Earth","AOD outline","Country trace"},lockStyle(settings));
+        Spinner lockChoice=choice(lock,new String[]{"Full Earth","AOD outline","First light"},lockStyle(settings));
         lockChoice.setOnItemSelectedListener(selection(i->{
             if(lockStyle(settings)==i) return;
             settings.edit().putInt("lock_style",i).apply();
@@ -229,6 +229,12 @@ final class EarthControls {
         LinearLayout.LayoutParams bottom=new LinearLayout.LayoutParams(-1,ThemePalette.dp(ctx,48));
         bottom.topMargin=gap;
         card.addView(footer,bottom);
+    }
+
+    static final int FILL_MS=1500, FIRST_LIGHT_ZOOM_MS=3000, DEFAULT_ZOOM_MS=2600;
+
+    static int zoomDuration(SharedPreferences settings) {
+        return lockStyle(settings)==2 ? FIRST_LIGHT_ZOOM_MS : DEFAULT_ZOOM_MS;
     }
 
     static int lockStyle(SharedPreferences settings) {

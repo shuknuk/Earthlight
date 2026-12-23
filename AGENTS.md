@@ -22,7 +22,13 @@ The engine uses a dedicated libGDX DEX, shader compatibility patches and separat
 
 Marvelous Earth uses OpenGL ES 3, NASA Blue Marble and Black Marble imagery, EUMETView infrared maps with a Live Cloud Maps fallback, NOAA OVATION aurora forecasts and NOAA nowCOAST regional lightning density. Flashes are animated visualizations of density, not individual observed strikes. Open-Meteo supplies cached forecasts. Users may choose a city or request a foreground location fix, rounded to 0.1 degree for weather requests. Location is not continuously tracked. Cloud and lightning freshness depends on upstream availability.
 
-### Horizon Trace v1.6.1 · shukdex/horizon-trace
+### First Light v1.6.2 · shukdex/first-light
+
+- Lock style 2 is now First light. It replaces Country trace in place. Keep Full Earth and AOD outline selections intact. Aurora remains independent.
+- AOD uses a fine directional rim. Wake reveals a near-black globe with a silver edge and a soft country contour where available. On unlock, the same projected surface fills from the sunlit edge. Keep the color transition (1,500 ms) separate from camera travel (3,000 ms for First light, 2,600 ms otherwise). Both the picker and wallpaper use EarthControls timing. Reverse live transitions from the sampled state.
+- Verified shader linking, desktop day and night simulations, CountryMaskTest and EarthFieldTest. Check brightness, interrupted wake and relock, and actual One UI doze on the S26+ before promoting this prerelease.
+
+### Horizon Trace v1.6.1 (historical) · shukdex/horizon-trace
 
 - The Aurora switch defaults on and controls both preview and wallpaper rendering. When disabled, skip new OVATION requests. Leave lightning and clouds independent.
 - Lock style chooses Full Earth, AOD outline or Country trace. Trace is the new default, including for legacy outline users. Preserve an explicit legacy full-globe choice. The AOD setting is independent. On the awake lock screen, trace part of the selected country and a little over half of the globe. Both lines complete on unlock, then fade out before the Home camera stops. Use Play unlock for a local preview. Test fast reversals, AOD, unlock and return from Android preview on device.

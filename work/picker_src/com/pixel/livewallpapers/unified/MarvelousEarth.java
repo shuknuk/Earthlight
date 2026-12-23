@@ -45,6 +45,7 @@ public final class MarvelousEarth extends WallpaperService {
         // frame when the user wakes the phone halfway through the fade.
         private final Transition camera=new Transition(.28f);
         private final Transition darkness=new Transition(1);
+        private final Transition colorFill=new Transition(0);
 
         private final class Transition {
             private float from, target;
@@ -168,15 +169,17 @@ public final class MarvelousEarth extends WallpaperService {
                 }
                 long tick=SystemClock.elapsedRealtime();
                 float target=locked || sleeping ? .28f : .95f;
-                float zoom=camera.sample(tick,target,outline ? 650 : locked ? 1100 : 2600);
+                float zoom=camera.sample(tick,target,outline ? 650 : locked ? 1100 : EarthControls.zoomDuration(prefs));
                 float shade=darkness.sample(tick,outline ? 1 : 0,outline ? 650 : 1250);
+                float fillTarget=locked || sleeping ? 0 : 1;
+                float fill=colorFill.sample(tick,fillTarget,outline ? 650 : locked ? 900 : EarthControls.FILL_MS);
                 double lon=EarthControls.longitude(prefs,city);
                 if (period>0) lon+=360.0*(now%(period*60000L))/(period*60000L);
                 float hour=localHour(now);
                 int style = EarthControls.aodStyle(prefs);
-                boolean activeSky=globe.draw(width,height,EarthControls.latitude(prefs,city),lon,now,zoom,shade,hour,style);
+                boolean activeSky=globe.draw(width,height,EarthControls.latitude(prefs,city),lon,now,zoom,shade,fill,hour,style);
                 if (sleeping && shade==1) return;
-                boolean moving=zoom!=target || shade!=(outline ? 1 : 0);
+                boolean moving=fill!=fillTarget || zoom!=target || shade!=(outline ? 1 : 0);
                 delay=moving ? 16 : outline ? 60000 : activeSky ? 150 : period>0 ? 250 : changingView(hour) ? 1000 : 2000;
             } catch (IOException | IllegalStateException | IllegalArgumentException error) {
                 release();

@@ -4,7 +4,7 @@ precision highp float;
 uniform vec2 resolution, origin, center, sun, aodShift;
 uniform sampler2D dayMap, nightMap, clouds, storms, terrain, sunlight, ovation, previousClouds, motionField;
 uniform highp sampler2D countryMask;
-uniform float traceOn;
+uniform float traceOn, reveal;
 uniform float infrared, auroraOn, flowOn, cloudMix, cloudClock;
 uniform float clock, stormEnabled, zoom, ambient, localHour, aodStyle;
 out vec4 color;
@@ -198,16 +198,28 @@ float densityAt(vec2 uv,vec2 flow) {
 vec3 computeAodRing(vec2 p, float r, vec3 right, vec3 up, vec3 view, vec3 s) {
     vec3 planeAod = p.x * right + p.y * up;
     float phase = dot(planeAod, s);
+    vec3 ring;
     float band = abs(r - 1.0);
-    if (aodStyle < 0.5) {
-        float halo = mix(0.48, 1.0, smoothstep(-0.7, 0.85, phase));
-        return vec3(0.43, 0.74, 1.0) * halo * (0.88 * exp(-band * 210.0) + 0.21 * exp(-band * 53.0));
+    if (traceOn < .5) {
+        if (aodStyle < 0.5) {
+            float halo = mix(0.48, 1.0, smoothstep(-0.7, 0.85, phase));
+            return vec3(0.43, 0.74, 1.0) * halo * (0.88 * exp(-band * 210.0) + 0.21 * exp(-band * 53.0));
+        }
+        float sunFacing = smoothstep(-0.35, 0.85, phase);
+        float arc = mix(aodStyle < 1.5 ? 0.16 : 0.52, 1.0, sunFacing);
+        float warmTerminator = exp(-pow(abs(phase + 0.05) * 3.5, 2.0));
+        vec3 aodTint = mix(vec3(0.38, 0.72, 1.0), vec3(1.0, 0.62, 0.28), warmTerminator * 0.45);
+        ring = aodTint * arc * (0.95 * exp(-band * 202.0) + 0.24 * exp(-band * 56.0));
+    } else {
+        // A narrow optical edge over two smooth falloffs. Keep a complete silhouette
+        // even with the sun directly behind the observer or behind the planet.
+        float facing = smoothstep(-.65,.85,phase);
+        float light = mix(aodStyle < .5 ? .62 : (aodStyle < 1.5 ? .29 : .49),1.,facing);
+        vec3 tint = mix(vec3(.32,.52,.79),vec3(.72,.86,1.),facing);
+        float core = exp(-band*470.);
+        float haze = .26*exp(-band*117.)+.08*exp(-band*39.);
+        ring = light*(tint*.96*core + vec3(.22,.49,.88)*haze);
     }
-    float sunFacing = smoothstep(-0.35, 0.85, phase);
-    float arc = mix(aodStyle < 1.5 ? 0.16 : 0.52, 1.0, sunFacing);
-    float warmTerminator = exp(-pow(abs(phase + 0.05) * 3.5, 2.0));
-    vec3 aodTint = mix(vec3(0.38, 0.72, 1.0), vec3(1.0, 0.62, 0.28), warmTerminator * 0.45);
-    vec3 ring = aodTint * arc * (0.95 * exp(-band * 202.0) + 0.24 * exp(-band * 56.0));
     if (aodStyle > 1.5 && r < 1.0) {
         vec3 nAod = normalize(planeAod + view * sqrt(max(0.0, 1.0 - r * r)));
         float nightOnly = (1.0 - smoothstep(-0.22, 0.05, dot(nAod, s)));
@@ -229,7 +241,9 @@ void main() {
 
     float home = clamp((zoom - 0.28) / 0.67, 0.0, 1.0);
     float awake = 1.0 - ambient;
-    float travel = awake * (0.40 + 0.60 * home);
+    // Let the globe acquire color before the camera moves out of the silhouette.
+    float still = traceOn * (1.-smoothstep(.0,.65,home));
+    float travel = awake * (0.40 + 0.60 * home) * (1.-still);
 
     vec2 screen = (gl_FragCoord.xy - origin - 0.5 * resolution - aodShift * ambient) / width;
 
@@ -242,7 +256,7 @@ void main() {
 
     float closeUp = 0.20 * dawn + 0.056 * noon + 0.045 * dusk;
     float awakeRadius = (mix(0.380, 0.425, home) + closeUp * (0.30 + 0.70 * home)) * mix(0.86, 1.0, portrait);
-    float radius = mix(0.492, awakeRadius, awake);
+    float radius = mix(0.492, mix(awakeRadius,.451,still), awake);
     vec2 p = (screen - drift) / radius;
     float r = length(p);
 
@@ -300,27 +314,24 @@ void main() {
     float limbAirglow = altBand * (1.0 - smoothstep(-0.35, 0.05, dot(mpAir, s))) * 0.022 * (1.0 - planetCov);
     vec3 spaceHdr = spaceBg + atmos + vec3(0.16, 0.52, 0.32) * limbAirglow;
 
-    // Reuse camera progress so an interrupted unlock retraces the same path.
-    float trace = traceOn * (1.0-smoothstep(.52,.94,home));
-    float completion = smoothstep(.0,.39,home);
+    float trace = traceOn * (1.-smoothstep(.72,1.,reveal));
     float border = 0.;
     vec3 planetHdr = spaceHdr;
     if (evalPlanet) {
         vec3 n = normalize(ro + rd * tPlanet);
         vec2 uv = sphereUV(n);
         if (trace>0.) {
-            // Screen-space edge from the selected country's mipmapped coverage.
+            // Continuous, softly antialiased country contour. Suppress far-limb
+            // fragments where a few map texels span an entire island.
             vec2 dx=dFdx(uv), dy=dFdy(uv);
             dx.x-=round(dx.x);
             dy.x-=round(dy.x);
-            float level=max(0.,log2(max(length(dx*vec2(4096.,2048.)),length(dy*vec2(4096.,2048.)))));
-            level=min(3.0,level);
-            float mid=textureLod(countryMask,uv,level).r;
-            float halo=textureLod(countryMask,uv,level+1.8).r;
-            float edge=4.*mid*(1.-mid);
-            float soft=4.*halo*(1.-halo);
-            float sweep=1.-smoothstep(-.04,.06,dot(p,vec2(.18,.98))+.005-1.12*completion);
-            border=sweep*(edge*.92+soft*.20)*smoothstep(.035,.19,1.-r);
+            vec2 size=vec2(textureSize(countryMask,0));
+            float footprint=max(length(dx*size),length(dy*size));
+            float level=clamp(log2(max(footprint,1.))+.92, .92, 3.4);
+            float coverage=textureLod(countryMask,uv,level).r;
+            float soft=textureLod(countryMask,uv,level+1.5).r;
+            border=(3.5*coverage*(1.-coverage)+.50*soft*(1.-soft))*smoothstep(.06,.30,1.-r);
         }
         float mu = dot(n, s);
         float facing = max(0.0, dot(n, -rd));
@@ -393,17 +404,28 @@ void main() {
     vec3 finalRgb = toSrgb(acesFilm(hdr * 1.15));
 
     if (trace>0.) {
-        // Start with a lower-left half arc. Twin tips meet above the globe
-        // before the final part of the camera push reveals unmarked Earth.
-        float angle=acos(clamp(dot(p/max(r,.0001),vec2(-.6,-.8)),-1.,1.));
-        float tip=mix(PI*.52,PI+.09,completion);
-        float lit=1.-smoothstep(tip-.07,tip+.07,angle);
-        float distanceToRim=abs(r-1.)*radius*width;
-        float feather=max(1.,radius*width*.003);
-        float rim=.93*exp(-distanceToRim/feather)+.22*exp(-distanceToRim/(feather*5.));
-        vec3 line=mix(vec3(.23,.66,1.),vec3(.82,.97,1.),exp(-abs(angle-tip)*12.));
-        finalRgb*=mix(1.,.32,trace*(1.-completion)*planetCov);
-        finalRgb+=trace*(line*lit*rim+vec3(.36,.83,1.)*border);
+        vec2 sunPlane=vec2(dot(s,camRight),dot(s,camUp));
+        vec2 direction=(sunPlane+vec2(-.09,.14))/max(.32,length(sunPlane+vec2(-.09,.14)));
+        float incidence=dot(p,direction);
+        float key=smoothstep(-.76,.96,incidence);
+        float edge=abs(r-1.)*radius*width;
+        float scale=max(1.,radius*width*.0022);
+        float core=exp(-edge/scale);
+        float mist=.34*exp(-edge/(4.6*scale))+.11*exp(-edge/(16.*scale));
+        vec3 silver=mix(vec3(.42,.61,.83),vec3(.92,.97,1.),key);
+        vec3 rim=(.5+.5*key)*(silver*core+vec3(.20,.52,.99)*mist);
+        float luma=dot(finalRgb,vec3(.2126,.7152,.0722));
+        vec3 ink=vec3(.55,.73,.92)*(.51*border+.055*sqrt(luma)*planetCov);
+        ink+=rim+vec3(.06,.12,.21)*pow(min(r,1.),12.)*planetCov*key;
+
+        // Radiance diffuses in from the lit limb. The underlying texture is
+        // registered to the very same rays as the outline, including mid-reversal.
+        float depth=clamp((1.-r)*.68+.32*(.5-.5*incidence),0.,1.);
+        float fill=smoothstep(.015+.26*depth,.52+.48*depth,reveal);
+        float skyFill=smoothstep(.16,.95,reveal);
+        float amount=mix(skyFill,fill,planetCov);
+        vec3 painted=mix(ink-rim,finalRgb,amount)+rim*(1.-smoothstep(.30,.96,reveal));
+        finalRgb=mix(finalRgb,painted,trace);
     }
 
     // Interleaved gradient noise dithering to prevent 8-bit OLED shadow banding.

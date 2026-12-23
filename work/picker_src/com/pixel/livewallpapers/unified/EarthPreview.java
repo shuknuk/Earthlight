@@ -45,7 +45,7 @@ final class EarthPreview extends TextureView implements TextureView.SurfaceTextu
     void playUnlock(Runnable end) {
         started=android.os.SystemClock.elapsedRealtime();
         finish=end;
-        postDelayed(finish,3150);
+        postDelayed(finish,550+EarthControls.zoomDuration(prefs));
         refresh();
     }
 
@@ -114,7 +114,8 @@ final class EarthPreview extends TextureView implements TextureView.SurfaceTextu
         float elapsed=start==0 ? 0 : android.os.SystemClock.elapsedRealtime()-start-500;
         boolean ring=tab==2 || (tab==1 && EarthControls.lockStyle(prefs)==1);
         float shade=ring ? 1-ease(elapsed/1250) : 0;
-        float zoom=tab==0 ? .95f : .28f+.67f*ease(elapsed/2600);
+        float zoom=tab==0 ? .95f : .28f+.67f*ease(elapsed/EarthControls.zoomDuration(prefs));
+        float fill=tab==0 ? 1 : ease(elapsed/EarthControls.FILL_MS);
         try {
             if(globe==null) {
                 globe=new Globe(getContext().getApplicationContext(),true);
@@ -129,7 +130,7 @@ final class EarthPreview extends TextureView implements TextureView.SurfaceTextu
             int vh=full ? Math.min(h,Math.round(w/aspect)) : Math.max(h,Math.round(w/aspect));
             globe.frame(w,h);
             globe.draw(vw,vh,EarthControls.latitude(prefs,city),lon,now,zoom,
-                shade,hour,EarthControls.aodStyle(prefs));
+                shade,fill,hour,EarthControls.aodStyle(prefs));
         } catch(IOException | RuntimeException e) {
             android.util.Log.w("Earth","Studio preview failed",e);
             if(globe!=null) globe.close();
