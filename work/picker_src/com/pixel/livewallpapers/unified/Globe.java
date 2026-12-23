@@ -21,11 +21,13 @@ final class Globe {
     private EGLContext context = EGL_NO_CONTEXT;
     private EGLSurface window = EGL_NO_SURFACE;
     private int program;
-    private final int[] maps = new int[9];
+    private final int[] maps = new int[10];
     private final long[] versions = {-1, -1, -1, -1, -1, -1, -1, -1, -1};
     private long lastStatCheck;
     private float maxAnisotropy = 1f;
 
+    private int uTrace, maskCode=-1;
+    private CountryMask countries;
     private int uInfrared, uOrigin, uAurora, uCloudClock, uFlow, uBlend;
     private final boolean preview;
     private boolean hasFlow;
@@ -88,6 +90,7 @@ final class Globe {
         uAodShift = uniform("aodShift");
         uAodStyle = uniform("aodStyle");
 
+        uTrace=uniform("traceOn");
         uInfrared=uniform("infrared");
         uOrigin=uniform("origin");
         uAurora=uniform("auroraOn");
@@ -95,13 +98,38 @@ final class Globe {
         uFlow=uniform("flowOn");
         uBlend=uniform("cloudMix");
         glGenTextures(maps.length, maps, 0);
-        String[] names = {"dayMap", "nightMap", "clouds", "storms", "terrain", "sunlight", "ovation", "previousClouds", "motionField"};
+        String[] names = {"dayMap", "nightMap", "clouds", "storms", "terrain", "sunlight", "ovation", "previousClouds", "motionField", "countryMask"};
         for (int i = 0; i < maps.length; i++) glUniform1i(uniform(names[i]), i);
         texture(0, "day.jpg");
         texture(1, "night.jpg");
         texture(4, "terrain.png");
         texture(5, "sunlight.png");
         lastStatCheck = 0;
+    }
+
+    private void bindCountry(android.content.SharedPreferences prefs, boolean enabled) throws IOException {
+        int code=0;
+        if (enabled) {
+            if (countries==null) countries=new CountryMask(app.getAssets().open("marvelous/countries.gz"));
+            int city=prefs.getInt("city",0);
+            code=countries.country(EarthControls.latitude(prefs,city),EarthControls.longitude(prefs,city));
+        }
+        if (code==maskCode) return;
+        int[] limit=new int[1];
+        glGetIntegerv(GL_MAX_TEXTURE_SIZE,limit,0);
+        int stride=limit[0]<CountryMask.WIDTH ? 2 : 1;
+        glActiveTexture(GL_TEXTURE0+9);
+        glBindTexture(GL_TEXTURE_2D,maps[9]);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);
+        if (code==0) {
+            glTexImage2D(GL_TEXTURE_2D,0,GL_R8,1,1,0,GL_RED,GL_UNSIGNED_BYTE,java.nio.ByteBuffer.allocateDirect(4));
+        } else {
+            glTexImage2D(GL_TEXTURE_2D,0,GL_R8,CountryMask.WIDTH/stride,CountryMask.HEIGHT/stride,
+                    0,GL_RED,GL_UNSIGNED_BYTE,countries.coverage(code,stride));
+        }
+        glGenerateMipmap(GL_TEXTURE_2D);
+        maskCode=code;
     }
 
     private int uniform(String name) { return glGetUniformLocation(program, name); }
@@ -186,7 +214,11 @@ final class Globe {
         glUniform2f(uResolution, w, h);
         glUniform2f(uCenter, (float)toRadians(lon), (float)toRadians(lat));
         glUniform2f(uSun, (float)(sunLon % (2 * PI)), (float)sunLat);
-        boolean aurora=EarthField.valid(versions[6],now);
+        android.content.SharedPreferences settings=EarthControls.prefs(app);
+        boolean trace=EarthControls.lockStyle(settings)==2;
+        bindCountry(settings,trace);
+        glUniform1f(uTrace,trace ? 1 : 0);
+        boolean aurora=settings.getBoolean("aurora",true) && EarthField.valid(versions[6],now);
         glUniform1f(uAurora,aurora ? 1 : 0);
         glUniform1f(uCloudClock,(now%240000L)/240000f);
         glUniform1f(uInfrared,versions[2]>0 ? 1 : 0);

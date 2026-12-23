@@ -3,6 +3,8 @@ precision highp float;
 
 uniform vec2 resolution, origin, center, sun, aodShift;
 uniform sampler2D dayMap, nightMap, clouds, storms, terrain, sunlight, ovation, previousClouds, motionField;
+uniform highp sampler2D countryMask;
+uniform float traceOn;
 uniform float infrared, auroraOn, flowOn, cloudMix, cloudClock;
 uniform float clock, stormEnabled, zoom, ambient, localHour, aodStyle;
 out vec4 color;
@@ -298,10 +300,28 @@ void main() {
     float limbAirglow = altBand * (1.0 - smoothstep(-0.35, 0.05, dot(mpAir, s))) * 0.022 * (1.0 - planetCov);
     vec3 spaceHdr = spaceBg + atmos + vec3(0.16, 0.52, 0.32) * limbAirglow;
 
+    // Reuse camera progress so an interrupted unlock retraces the same path.
+    float trace = traceOn * (1.0-smoothstep(.52,.94,home));
+    float completion = smoothstep(.0,.39,home);
+    float border = 0.;
     vec3 planetHdr = spaceHdr;
     if (evalPlanet) {
         vec3 n = normalize(ro + rd * tPlanet);
         vec2 uv = sphereUV(n);
+        if (trace>0.) {
+            // Screen-space edge from the selected country's mipmapped coverage.
+            vec2 dx=dFdx(uv), dy=dFdy(uv);
+            dx.x-=round(dx.x);
+            dy.x-=round(dy.x);
+            float level=max(0.,log2(max(length(dx*vec2(4096.,2048.)),length(dy*vec2(4096.,2048.)))));
+            level=min(3.0,level);
+            float mid=textureLod(countryMask,uv,level).r;
+            float halo=textureLod(countryMask,uv,level+1.8).r;
+            float edge=4.*mid*(1.-mid);
+            float soft=4.*halo*(1.-halo);
+            float sweep=1.-smoothstep(-.04,.06,dot(p,vec2(.18,.98))+.005-1.12*completion);
+            border=sweep*(edge*.92+soft*.20)*smoothstep(.035,.19,1.-r);
+        }
         float mu = dot(n, s);
         float facing = max(0.0, dot(n, -rd));
 
@@ -371,6 +391,20 @@ void main() {
 
     vec3 hdr = mix(spaceHdr, planetHdr, planetCov) + aurora(ro,rd,s,tPlanet);
     vec3 finalRgb = toSrgb(acesFilm(hdr * 1.15));
+
+    if (trace>0.) {
+        // Start with a lower-left half arc. Twin tips meet above the globe
+        // before the final part of the camera push reveals unmarked Earth.
+        float angle=acos(clamp(dot(p/max(r,.0001),vec2(-.6,-.8)),-1.,1.));
+        float tip=mix(PI*.52,PI+.09,completion);
+        float lit=1.-smoothstep(tip-.07,tip+.07,angle);
+        float distanceToRim=abs(r-1.)*radius*width;
+        float feather=max(1.,radius*width*.003);
+        float rim=.93*exp(-distanceToRim/feather)+.22*exp(-distanceToRim/(feather*5.));
+        vec3 line=mix(vec3(.23,.66,1.),vec3(.82,.97,1.),exp(-abs(angle-tip)*12.));
+        finalRgb*=mix(1.,.32,trace*(1.-completion)*planetCov);
+        finalRgb+=trace*(line*lit*rim+vec3(.36,.83,1.)*border);
+    }
 
     // Interleaved gradient noise dithering to prevent 8-bit OLED shadow banding.
     float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));

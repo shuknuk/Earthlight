@@ -22,7 +22,7 @@ final class EarthAtmosphere {
     static void refresh(Context ctx) {
         SharedPreferences prefs=EarthControls.prefs(ctx);
         long now=System.currentTimeMillis();
-        if (now-prefs.getLong("ovationCheck",0)>=10*MINUTE) {
+        if (prefs.getBoolean("aurora",true) && now-prefs.getLong("ovationCheck",0)>=10*MINUTE) {
             prefs.edit().putLong("ovationCheck",now).apply();
             try {
                 byte[] bytes=EarthControls.download(OVATION,3000000);

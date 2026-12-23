@@ -127,25 +127,39 @@ final class EarthControls {
         LinearLayout aod=row(body,50);
         aod.addView(label(ctx,"AOD style",muted,14),pad*5,-2);
         Spinner style=choice(aod,new String[]{"Classic Halo","Solar Crescent","Living Earth"},aodStyle(settings));
-        Switch outline=new Switch(ctx);
-        outline.setText("Keep outline on lock screen");
-        outline.setTextSize(14);
-        outline.setTextColor(ink);
-        int[][] states={{android.R.attr.state_checked},{}};
-        outline.setThumbTintList(new android.content.res.ColorStateList(states,new int[]{accent,muted}));
-        outline.setTrackTintList(new android.content.res.ColorStateList(states,new int[]{0xff526684,0xff535962}));
-        outline.setChecked(settings.getBoolean("outline",false));
-        outline.setOnCheckedChangeListener((button,on)->{
-            settings.edit().putBoolean("outline",on).apply();
+        LinearLayout lock=row(body,50);
+        lock.addView(label(ctx,"Lock style",muted,14),pad*5,-2);
+        Spinner lockChoice=choice(lock,new String[]{"Full Earth","AOD outline","Country trace"},lockStyle(settings));
+        lockChoice.setOnItemSelectedListener(selection(i->{
+            if(lockStyle(settings)==i) return;
+            settings.edit().putInt("lock_style",i).apply();
             select.accept(1);
+        }));
+        LinearLayout effects=row(body,50);
+        Switch lights=new Switch(ctx);
+        lights.setText("Aurora  ");
+        lights.setTextSize(15);
+        lights.setTextColor(ink);
+        int[][] states={{android.R.attr.state_checked},{}};
+        lights.setThumbTintList(new android.content.res.ColorStateList(states,new int[]{accent,muted}));
+        lights.setTrackTintList(new android.content.res.ColorStateList(states,new int[]{0xff526684,0xff535962}));
+        lights.setChecked(settings.getBoolean("aurora",true));
+        lights.setOnCheckedChangeListener((button,on)->{
+            settings.edit().putBoolean("aurora",on).apply();
+            select.accept(0);
+            if(on) network.execute(()->EarthAtmosphere.refresh(ctx.getApplicationContext()));
         });
-        body.addView(outline,-1,ThemePalette.dp(ctx,48));
-
+        effects.addView(lights,new LinearLayout.LayoutParams(0,-1,1));
+        TextView play=action(ctx,"Play unlock",accent,()->{
+            select.accept(1);
+            preview.playUnlock(()->select.accept(0));
+        });
+        effects.addView(play,new LinearLayout.LayoutParams(0,-1,1));
         TextView weather=label(ctx,"",ink,13);
         TextView sky=label(ctx,"",muted,13);
         weather.setPadding(0,gap,0,gap);
         body.addView(weather); body.addView(sky);
-        TextView credit=label(ctx,"NASA Earth Observatory · SRTM15+ via GMT · NOAA nowCOAST · Contains modified EUMETSAT data · EUMETView & Live Cloud Maps",muted,12);
+        TextView credit=label(ctx,"Natural Earth · NASA Earth Observatory · SRTM15+ via GMT · NOAA nowCOAST · Contains modified EUMETSAT data · EUMETView & Live Cloud Maps",muted,12);
         credit.setPadding(0,gap,0,pad);
         body.addView(credit);
         LinearLayout alternatives=row(body,48);
@@ -157,7 +171,7 @@ final class EarthControls {
             long forecast=settings.getLong("ovationForecast",0);
             long clouds=settings.getLong("irTime",0);
             DateFormat fmt=DateFormat.getDateTimeInstance(3,3);
-            String aurora=EarthField.valid(forecast,now)?"forecast for "+fmt.format(new Date(forecast)):"no current forecast";
+            String aurora=!settings.getBoolean("aurora",true)?"off":EarthField.valid(forecast,now)?"forecast for "+fmt.format(new Date(forecast)):"no current forecast";
             String source=clouds==0?"bundled map":"IR · "+fmt.format(new Date(clouds));
             boolean pair=clouds>0 && settings.getLong("flowFrame",0)>0 && now-clouds<12*3600000L;
             if (clouds>0 && now-clouds>=12*3600000L) source+=" (cached)";
@@ -215,6 +229,10 @@ final class EarthControls {
         LinearLayout.LayoutParams bottom=new LinearLayout.LayoutParams(-1,ThemePalette.dp(ctx,48));
         bottom.topMargin=gap;
         card.addView(footer,bottom);
+    }
+
+    static int lockStyle(SharedPreferences settings) {
+        return settings.getInt("lock_style",settings.getBoolean("outline",true) ? 2 : 0);
     }
 
     static int aodStyle(SharedPreferences settings) {

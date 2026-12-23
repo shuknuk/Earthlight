@@ -155,7 +155,7 @@ public final class MarvelousEarth extends WallpaperService {
             int period = EarthControls.minutes[prefs.getInt("motion",0)];
             long now = System.currentTimeMillis();
             boolean sleeping=asleep;
-            boolean outline=sleeping || (locked && prefs.getBoolean("outline",false));
+            boolean outline=sleeping || (locked && EarthControls.lockStyle(prefs)==1);
             if (!outline && now>=nextRefresh) {
                 nextRefresh=now+600000;
                 EarthControls.network.execute(() -> EarthControls.refresh(getApplicationContext(),city));

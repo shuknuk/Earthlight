@@ -33,7 +33,26 @@ final class EarthPreview extends TextureView implements TextureView.SurfaceTextu
         setContentDescription("Live Earth preview");
     }
 
-    void show(int tab) { mode=tab; refresh(); }
+    private volatile long started;
+    private Runnable finish;
+    void show(int tab) {
+        if (finish!=null) removeCallbacks(finish);
+        started=0;
+        mode=tab;
+        refresh();
+    }
+
+    void playUnlock(Runnable end) {
+        started=android.os.SystemClock.elapsedRealtime();
+        finish=end;
+        postDelayed(finish,3150);
+        refresh();
+    }
+
+    private float ease(float value) {
+        float t=Math.max(0,Math.min(1,value));
+        return t*t*(3-2*t);
+    }
     void fit(boolean value) { fit=value; refresh(); }
     void refresh() {
         if (worker!=null) {
@@ -54,6 +73,7 @@ final class EarthPreview extends TextureView implements TextureView.SurfaceTextu
         super.onAttachedToWindow();
     }
     @Override protected void onDetachedFromWindow() {
+        if (finish!=null) removeCallbacks(finish);
         super.onDetachedFromWindow();
         thread.quitSafely();
         worker=null;
@@ -90,7 +110,11 @@ final class EarthPreview extends TextureView implements TextureView.SurfaceTextu
         int city=prefs.getInt("city",0), period=EarthControls.minutes[prefs.getInt("motion",0)];
         long now=System.currentTimeMillis();
         int tab=mode;
-        boolean ring=tab==2 || (tab==1 && prefs.getBoolean("outline",false));
+        long start=started;
+        float elapsed=start==0 ? 0 : android.os.SystemClock.elapsedRealtime()-start-500;
+        boolean ring=tab==2 || (tab==1 && EarthControls.lockStyle(prefs)==1);
+        float shade=ring ? 1-ease(elapsed/1250) : 0;
+        float zoom=tab==0 ? .95f : .28f+.67f*ease(elapsed/2600);
         try {
             if(globe==null) {
                 globe=new Globe(getContext().getApplicationContext(),true);
@@ -104,8 +128,8 @@ final class EarthPreview extends TextureView implements TextureView.SurfaceTextu
             int vw=full ? Math.min(w,Math.round(h*aspect)) : ring ? Math.min(w,h)-6 : w;
             int vh=full ? Math.min(h,Math.round(w/aspect)) : Math.max(h,Math.round(w/aspect));
             globe.frame(w,h);
-            globe.draw(vw,vh,EarthControls.latitude(prefs,city),lon,now,tab==0?.95f:.28f,
-                ring?1:0,hour,EarthControls.aodStyle(prefs));
+            globe.draw(vw,vh,EarthControls.latitude(prefs,city),lon,now,zoom,
+                shade,hour,EarthControls.aodStyle(prefs));
         } catch(IOException | RuntimeException e) {
             android.util.Log.w("Earth","Studio preview failed",e);
             if(globe!=null) globe.close();
@@ -114,6 +138,6 @@ final class EarthPreview extends TextureView implements TextureView.SurfaceTextu
         }
         Handler queue=worker;
         if(visible && queue!=null && !queue.hasCallbacks(render))
-            queue.postDelayed(render,ring ? 60000 : period>0 ? 125 : 250);
+            queue.postDelayed(render,start!=0 ? 16 : ring ? 60000 : period>0 ? 125 : 250);
     }
 }
