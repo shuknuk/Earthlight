@@ -21,15 +21,19 @@ final class Globe {
     private EGLContext context = EGL_NO_CONTEXT;
     private EGLSurface window = EGL_NO_SURFACE;
     private int program;
-    private final int[] maps = new int[6];
-    private final long[] versions = {-1, -1, -1, -1, -1, -1};
+    private final int[] maps = new int[9];
+    private final long[] versions = {-1, -1, -1, -1, -1, -1, -1, -1, -1};
     private long lastStatCheck;
     private float maxAnisotropy = 1f;
 
+    private int uInfrared, uOrigin, uAurora, uCloudClock, uFlow, uBlend;
+    private final boolean preview;
+    private boolean hasFlow;
     private int uResolution, uCenter, uSun, uClock, uStormEnabled;
     private int uZoom, uAmbient, uLocalHour, uAodShift, uAodStyle;
 
-    Globe(Context app) { this.app = app; }
+    Globe(Context app) { this(app,false); }
+    Globe(Context app, boolean preview) { this.app=app; this.preview=preview; }
 
     private static void check(boolean ok) {
         if (!ok) throw new IllegalStateException("EGL error " + eglGetError());
@@ -84,8 +88,14 @@ final class Globe {
         uAodShift = uniform("aodShift");
         uAodStyle = uniform("aodStyle");
 
+        uInfrared=uniform("infrared");
+        uOrigin=uniform("origin");
+        uAurora=uniform("auroraOn");
+        uCloudClock=uniform("cloudClock");
+        uFlow=uniform("flowOn");
+        uBlend=uniform("cloudMix");
         glGenTextures(maps.length, maps, 0);
-        String[] names = {"dayMap", "nightMap", "clouds", "storms", "terrain", "sunlight"};
+        String[] names = {"dayMap", "nightMap", "clouds", "storms", "terrain", "sunlight", "ovation", "previousClouds", "motionField"};
         for (int i = 0; i < maps.length; i++) glUniform1i(uniform(names[i]), i);
         texture(0, "day.jpg");
         texture(1, "night.jpg");
@@ -97,13 +107,18 @@ final class Globe {
     private int uniform(String name) { return glGetUniformLocation(program, name); }
 
     private void texture(int slot, String name) throws IOException {
-        File file = new File(app.getFilesDir(), name);
-        long stamp = (slot == 2 || slot == 3) ? file.lastModified() : 0;
+        texture(slot,name,true);
+    }
+
+    private void texture(int slot, String name, boolean enabled) throws IOException {
+        File file = new File(app.getFilesDir(), slot==2?"ir.jpg":name);
+        long stamp = enabled && (slot == 2 || slot == 3 || slot >= 6) ? file.lastModified() : 0;
         if (versions[slot] == stamp) return;
-        Bitmap bitmap = stamp > 0 ? BitmapFactory.decodeFile(file.getPath()) : null;
-        if (bitmap == null && slot == 3) bitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        if (slot==7 || (preview && (slot==0 || slot==1 || slot==2 || slot==4))) options.inSampleSize=2;
+        Bitmap bitmap = stamp > 0 ? BitmapFactory.decodeFile(file.getPath(),options) : null;
+        if (bitmap == null && (slot == 3 || slot>=6)) bitmap = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);
         if (bitmap == null) {
-            BitmapFactory.Options options = new BitmapFactory.Options();
             int[] limit = new int[1];
             glGetIntegerv(GL_MAX_TEXTURE_SIZE, limit, 0);
             if (slot == 0 && limit[0] < 5400) options.inSampleSize = 2;
@@ -127,12 +142,27 @@ final class Globe {
         versions[slot] = stamp;
     }
 
+    private int frameWidth,frameHeight;
+    void frame(int w,int h) {
+        frameWidth=w; frameHeight=h;
+        glClearColor(0,0,0,1);
+        glClear(GL_COLOR_BUFFER_BIT);
+    }
+
     boolean draw(int w, int h, double lat, double lon, long now, float zoom, float ambient, float hour, int aodStyle) throws IOException {
         long tick = android.os.SystemClock.elapsedRealtime();
-        if (versions[2] < 0 || versions[3] < 0 || tick - lastStatCheck >= 5000) {
+        if (versions[2] < 0 || tick - lastStatCheck >= 5000) {
             lastStatCheck = tick;
             texture(2, "clouds.jpg");
             texture(3, "storms.png");
+            texture(6, "ovation.png");
+            android.content.SharedPreferences prefs=EarthControls.prefs(app);
+            hasFlow=versions[2]>0 && prefs.getLong("flowFrame",0)==versions[2]
+                    && now-prefs.getLong("irTime",0)<12*3600000L;
+            texture(8,"flow.png",hasFlow);
+            hasFlow &= versions[8]>0;
+            texture(7,"previous.jpg",hasFlow && now-versions[2]<180000);
+
         }
         boolean fresh = versions[3] > now - 1800000;
         double days = now / 86400000.0 - 10957.5;
@@ -150,10 +180,19 @@ final class Globe {
             shiftY = (float)(2.0 * cos(minute * 0.3819660113));
         }
 
-        glViewport(0, 0, w, h);
+        int x=preview?(frameWidth-w)/2:0, y=preview?(frameHeight-h)/2:0;
+        glViewport(x, y, w, h);
+        glUniform2f(uOrigin,x,y);
         glUniform2f(uResolution, w, h);
         glUniform2f(uCenter, (float)toRadians(lon), (float)toRadians(lat));
         glUniform2f(uSun, (float)(sunLon % (2 * PI)), (float)sunLat);
+        boolean aurora=EarthField.valid(versions[6],now);
+        glUniform1f(uAurora,aurora ? 1 : 0);
+        glUniform1f(uCloudClock,(now%240000L)/240000f);
+        glUniform1f(uInfrared,versions[2]>0 ? 1 : 0);
+        glUniform1f(uFlow,hasFlow ? 1 : 0);
+        float blend=hasFlow && versions[7]>0 ? Math.min(1f, Math.max(0f,(now-versions[2])/180000f)) : 1;
+        glUniform1f(uBlend,blend);
         glUniform1f(uLocalHour, hour);
         glUniform1f(uZoom, zoom);
         glUniform1f(uAmbient, ambient);
@@ -163,7 +202,7 @@ final class Globe {
         glUniform1f(uAodStyle, aodStyle);
         glDrawArrays(GL_TRIANGLES, 0, 3);
         check(eglSwapBuffers(display, window));
-        return fresh;
+        return fresh || aurora || blend<1;
     }
 
     void close() {

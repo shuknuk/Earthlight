@@ -157,7 +157,7 @@ public final class MarvelousEarth extends WallpaperService {
             boolean sleeping=asleep;
             boolean outline=sleeping || (locked && prefs.getBoolean("outline",false));
             if (!outline && now>=nextRefresh) {
-                nextRefresh=now+900000;
+                nextRefresh=now+600000;
                 EarthControls.network.execute(() -> EarthControls.refresh(getApplicationContext(),city));
             }
             long delay=5000;
@@ -174,10 +174,10 @@ public final class MarvelousEarth extends WallpaperService {
                 if (period>0) lon+=360.0*(now%(period*60000L))/(period*60000L);
                 float hour=localHour(now);
                 int style = EarthControls.aodStyle(prefs);
-                boolean storms=globe.draw(width,height,EarthControls.latitude(prefs,city),lon,now,zoom,shade,hour,style);
+                boolean activeSky=globe.draw(width,height,EarthControls.latitude(prefs,city),lon,now,zoom,shade,hour,style);
                 if (sleeping && shade==1) return;
                 boolean moving=zoom!=target || shade!=(outline ? 1 : 0);
-                delay=moving ? 16 : outline ? 60000 : storms ? 125 : period>0 ? 250 : changingView(hour) ? 2000 : 60000;
+                delay=moving ? 16 : outline ? 60000 : activeSky ? 150 : period>0 ? 250 : changingView(hour) ? 1000 : 2000;
             } catch (IOException | IllegalStateException | IllegalArgumentException error) {
                 release();
                 android.util.Log.w("Earth","Renderer reset",error);

@@ -1,8 +1,9 @@
 #version 300 es
 precision highp float;
 
-uniform vec2 resolution, center, sun, aodShift;
-uniform sampler2D dayMap, nightMap, clouds, storms, terrain, sunlight;
+uniform vec2 resolution, origin, center, sun, aodShift;
+uniform sampler2D dayMap, nightMap, clouds, storms, terrain, sunlight, ovation, previousClouds, motionField;
+uniform float infrared, auroraOn, flowOn, cloudMix, cloudClock;
 uniform float clock, stormEnabled, zoom, ambient, localHour, aodStyle;
 out vec4 color;
 
@@ -142,6 +143,56 @@ vec2 sphereUV(vec3 n) {
                 0.5 - asin(clamp(n.y, -1.0, 1.0)) / PI);
 }
 
+// The grid is geographic, sampled at whole degrees including both poles.
+// Only the fine folds and color are artistic. A zero or expired forecast emits nothing.
+vec3 aurora(vec3 ro, vec3 rd, vec3 sunDir, float stop) {
+    if (auroraOn < .5) return vec3(0.);
+    vec3 glow=vec3(0.);
+    for (int i=0;i<3;i++) {
+        float height=float(i)*.5;
+        float t=raySphere(ro,rd,1.016+.021*height).x;
+        if (t<=0. || t>=stop) continue;
+        vec3 n=normalize(ro+t*rd);
+        float dark=1.-smoothstep(-.25,.02,dot(n,sunDir));
+        if (dark<.001) continue;
+        vec2 uv=sphereUV(n);
+        float level=textureLod(ovation,vec2(uv.x+.5/360.,(uv.y*180.+.5)/181.),0.).r;
+        if(level<.001) continue;
+        float angle=uv.x*2.*PI;
+        float pulse=sin(2.*PI*clock/60.);
+        float fold=vnoise3(vec3(cos(angle)*47.,sin(angle)*47.,uv.y*80.+.45*pulse));
+        vec3 tint=mix(vec3(.035,.95,.42),vec3(.49,.14,.88),height*height);
+        glow+=tint*dark*level*(.15+.85*fold*fold)*(1.-.72*height)*.86;
+    }
+    return glow;
+}
+
+// A refreshed pair is warped toward a common intermediate position. Between updates
+// use small, bounded displacements so the satellite image never drifts off its region.
+vec2 velocity(vec2 uv) {
+    float lat=(.5-uv.y)*PI;
+    float lon=uv.x*2.*PI;
+    vec2 drift=vec2(-cos(4.*lat)+.24*sin(5.*lon+lat*12.),.31*sin(6.*lon+9.*lat));
+    vec2 measured=(textureLod(motionField,uv,0.).rg*255.-128.)/16.;
+    return mix(drift,measured,flowOn)*(1.-smoothstep(1.12,1.48,abs(lat)))/vec2(512.,256.);
+}
+
+float densityAt(vec2 uv,vec2 flow) {
+    float a=fract(cloudClock), b=fract(a+.5);
+    vec2 stepUV=clamp(flow,vec2(-.0035),vec2(.0035));
+    float phase=cloudClock*2.*PI+uv.y*13.+.35*sin(uv.x*6.*PI);
+    vec2 here=uv+flow*(1.-cloudMix)-stepUV*.68*sin(phase)*cloudMix;
+    float fresh=mix(texture(clouds,here-stepUV*(a-.5)).r,
+                    texture(clouds,here-stepUV*(b-.5)).r,abs(2.*a-1.));
+    if (infrared < .5) return fresh;
+    if (cloudMix<1.) fresh=mix(texture(previousClouds,uv-flow*cloudMix).r,fresh,cloudMix);
+    // IR brightness is a thermal proxy. Compensate for colder high latitudes
+    // and suppress missing data at the geostationary satellites’ polar limits.
+    float pole=abs(2.*uv.y-1.);
+    float floorIR=.245+.30*smoothstep(.10,.80,pole);
+    return smoothstep(floorIR,floorIR+.30,fresh)*(1.-smoothstep(.73,.86,pole));
+}
+
 vec3 computeAodRing(vec2 p, float r, vec3 right, vec3 up, vec3 view, vec3 s) {
     vec3 planeAod = p.x * right + p.y * up;
     float phase = dot(planeAod, s);
@@ -178,7 +229,7 @@ void main() {
     float awake = 1.0 - ambient;
     float travel = awake * (0.40 + 0.60 * home);
 
-    vec2 screen = (gl_FragCoord.xy - 0.5 * resolution - aodShift * ambient) / width;
+    vec2 screen = (gl_FragCoord.xy - origin - 0.5 * resolution - aodShift * ambient) / width;
 
     vec2 dawnShift  = vec2(-0.20, -0.11 * portrait);
     vec2 noonShift  = vec2( 0.008, -0.07 * portrait);
@@ -272,16 +323,17 @@ void main() {
         float ndl = max(0.0, dot(mix(n, nRelief, 0.65), s));
         float softTerminator = smoothstep(-0.08, 0.06, mu);
 
-        float cRaw = texture(clouds, uv).r;
+        vec2 flow=velocity(uv);
+        float cRaw = densityAt(uv,flow);
         float cloud = pow(cRaw, 2.15) * (1.0 - 0.35 * smoothstep(0.72, 0.96, abs(n.y)));
-        float cDx = texture(clouds, uv + vec2(0.0012, 0.0)).r;
-        float cDy = texture(clouds, uv + vec2(0.0, 0.0012)).r;
+        float cDx = densityAt(uv + vec2(0.0012, 0.0),flow);
+        float cDy = densityAt(uv + vec2(0.0, 0.0012),flow);
         vec3 nCloud = normalize(n + (east * (cRaw - cDx) + north * (cDy - cRaw)) * 2.0);
         float cloudNdl = max(0.0, dot(nCloud, s));
 
         vec3 sTan = s - n * mu;
         vec2 shadowUV = sphereUV(normalize(n + sTan * (0.005 + 0.0035 * (1.0 - max(0.0, mu)))));
-        float cloudShadow = pow(texture(clouds, shadowUV).r, 2.15);
+        float cloudShadow = pow(densityAt(shadowUV,flow), 2.15);
 
         vec3 skyAmbient = vec3(0.032, 0.072, 0.160) * smoothstep(-0.22, 0.35, mu);
         vec3 daySurface = albedo * (sunTr * ndl * 3.15 * (1.0 - cloudShadow * 0.62) + skyAmbient);
@@ -317,7 +369,7 @@ void main() {
         planetHdr = surface * transmittance + atmos;
     }
 
-    vec3 hdr = mix(spaceHdr, planetHdr, planetCov);
+    vec3 hdr = mix(spaceHdr, planetHdr, planetCov) + aurora(ro,rd,s,tPlanet);
     vec3 finalRgb = toSrgb(acesFilm(hdr * 1.15));
 
     // Interleaved gradient noise dithering to prevent 8-bit OLED shadow banding.

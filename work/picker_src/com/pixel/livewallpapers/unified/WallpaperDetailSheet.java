@@ -84,6 +84,13 @@ public class WallpaperDetailSheet extends FrameLayout {
     }
 
     private void buildContent(final Context ctx, final PixelCatalog.WallpaperEntry entry, boolean isActive) {
+        if (entry.generation == PixelCatalog.Generation.ORIGINAL) {
+            EarthControls.add(sheetCard, palette, isActive, this::dismiss,
+                    () -> launchWallpaperSetter(ctx, entry.info),
+                    () -> launchSystemChooser(ctx),
+                    () -> openGoogleWallpapersOrPlayStore(ctx, entry.label));
+            return;
+        }
         ScrollView scroll = new ScrollView(ctx);
         scroll.setVerticalScrollBarEnabled(false);
 
@@ -196,7 +203,6 @@ public class WallpaperDetailSheet extends FrameLayout {
             body.addView(desc);
         }
 
-        if (entry.generation == PixelCatalog.Generation.ORIGINAL) EarthControls.add(body);
 
         // Interactive Slice Controls Container (Doodle themes, DIY mode, Moving Shadows, etc.)
         final LinearLayout controlsBox = new LinearLayout(ctx);
