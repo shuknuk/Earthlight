@@ -70,7 +70,7 @@
         "@type": "SoftwareApplication",
         "@id": "https://shuknuk.github.io/Earthlight/#app",
         "name": "Earthlight",
-        "alternateName": "Marvelous Earth",
+        "alternateName": ["Marvelous Earth", "Earthlight Live Wallpaper"],
         "applicationCategory": "PersonalizationApplication",
         "operatingSystem": "Android 10+",
         "softwareVersion": "2.0.0",
@@ -80,6 +80,7 @@
         "releaseNotes": "https://github.com/shuknuk/Earthlight/releases/tag/v2.0.0",
         "license": "https://opensource.org/licenses/MIT",
         "isAccessibleForFree": true,
+        "keywords": "Earthlight, Marvelous Earth, live Earth wallpaper, Pixel live wallpapers, Pixel 3 live wallpapers, Pixel Marvelous Marble, Pixel 3 Marvelous Marble, Pixel Earth live wallpaper, Pixel 3 Earth live wallpaper, NOAA aurora, NASA Blue Marble, EUMETSAT clouds, Android live wallpaper",
         "offers": {
           "@type": "Offer",
           "price": "0",
@@ -99,7 +100,7 @@
           "https://shuknuk.github.io/Earthlight/images/winter.png",
           "https://shuknuk.github.io/Earthlight/images/usaod.png"
         ],
-        "description": "Standalone Android live wallpaper rendering real-time sunlight, 12 seasonal NASA Blue Marble composites, Black Marble city lights, 8,920 HYG stars, phase-lit Moon, EUMETSAT cloud motion, NOAA OVATION aurora forecasts, and First light unlock animations."
+        "description": "Standalone Android live wallpaper inspired by classic Pixel and Pixel 3 Marvelous Marble Earth wallpapers. Renders real-time sunlight, 12 seasonal NASA Blue Marble composites, Black Marble city lights, 8,920 HYG stars, phase-lit Moon, EUMETSAT cloud motion, NOAA OVATION aurora forecasts, and First light unlock animations."
       },
       {
         "@type": "SoftwareSourceCode",
@@ -118,6 +119,14 @@
             "acceptedAnswer": {
               "@type": "Answer",
               "text": "Earthlight requires Android 10 (API 29) or later, OpenGL ES 3.0, and system live wallpaper support. It has been verified on a Galaxy S26+ running Android 17 for side-by-side installation and previews. Some phones restrict live wallpapers during physical Always-On Display even when the in-app AOD preview works."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does Earthlight compare to Pixel and Pixel 3 Marvelous Marble?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Earthlight builds on the idea behind classic Google Pixel and Pixel 3 live wallpapers—especially the Pixel 3 Marvelous Marble Earth live wallpaper—as a standalone OpenGL ES 3.0 app with zero Pixel APKs required. Beyond real-time sunlight and clouds, it adds 12 seasonal NASA Blue Marble maps, Black Marble night lights, 8,920 HYG catalog stars, lunar phases, NOAA OVATION aurora forecasts, offline country outlines, a Studio time scrubber, and First light unlock transitions."
             }
           },
           {
@@ -661,6 +670,13 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk</pre>
             <summary>What Android devices support Earthlight?</summary>
             <div class="faq-answer">
               <p>Earthlight requires Android 10 (API 29) or later, OpenGL ES 3.0, and system live wallpaper support. It has been verified on a Galaxy S26+ running Android 17 for side-by-side installation and previews. Some phones restrict live wallpapers during physical Always-On Display even when the in-app AOD preview works.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>How does Earthlight compare to Pixel and Pixel 3 Marvelous Marble?</summary>
+            <div class="faq-answer">
+              <p>Earthlight builds on the idea behind classic Google Pixel and Pixel 3 live wallpapers—especially the Pixel 3 Marvelous Marble Earth live wallpaper—as a standalone OpenGL ES 3.0 app with zero Pixel APKs required. Beyond real-time sunlight and clouds, it adds 12 seasonal NASA Blue Marble maps, Black Marble night lights, 8,920 HYG catalog stars, lunar phases, NOAA OVATION aurora forecasts, offline country outlines, a Studio time scrubber, and First light unlock transitions.</p>
             </div>
           </details>
 
