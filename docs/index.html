@@ -1,0 +1,734 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Earthlight — Live Earth Wallpaper &amp; Studio for Android</title>
+  <meta name="description" content="Earthlight brings a real-time 3D Earth live wallpaper to Android 10+. Watch UTC sunlight, NASA Blue Marble seasons, Black Marble night lights, 8,920 HYG catalog stars, Schlyter lunar phases, EUMETSAT clouds, and NOAA aurora forecasts — with First light unlock and Living Earth always-on styles.">
+  <meta name="keywords" content="Earthlight, Marvelous Earth, Android live wallpaper, 3D Earth wallpaper, real-time sunlight wallpaper, NOAA aurora wallpaper, NASA Blue Marble, always-on display wallpaper, OpenGL ES 3.0, Pixel Live Wallpapers">
+  <meta name="author" content="Kinshuk Goel (shuknuk)">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+  <meta name="theme-color" content="#050911">
+  <meta name="color-scheme" content="dark">
+  <meta name="application-name" content="Earthlight">
+
+  <!-- Canonical URL for Google Search -->
+  <link rel="canonical" href="https://shuknuk.github.io/Earthlight/">
+
+  <!-- Icons & Web App Manifest -->
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+
+  <!-- Open Graph / Social Sharing -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Earthlight">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:url" content="https://shuknuk.github.io/Earthlight/">
+  <meta property="og:title" content="Earthlight — Live Earth Wallpaper &amp; Studio for Android">
+  <meta property="og:description" content="A standalone real-time Earth live wallpaper for Android 10+. Real UTC sunlight, NOAA auroras, 8,920 catalog stars, seasonal Blue Marble maps, and First light unlock transitions.">
+  <meta property="og:image" content="https://shuknuk.github.io/Earthlight/images/og-preview.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Earthlight showing Earth at night with amber city lights and a green aurora oval beside the Earthlight logo">
+
+  <!-- Twitter / X Cards -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Earthlight — Live Earth Wallpaper &amp; Studio for Android">
+  <meta name="twitter:description" content="Real-time sunlight, NOAA auroras, 8,920 HYG catalog stars, lunar phases, and First light unlock transitions on Android 10+.">
+  <meta name="twitter:image" content="https://shuknuk.github.io/Earthlight/images/og-preview.png">
+  <meta name="twitter:image:alt" content="Earthlight live Earth wallpaper preview featuring aurora and night lights">
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="styles.css">
+
+  <!-- Structured Data (JSON-LD) for Google Rich Results -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://shuknuk.github.io/Earthlight/#website",
+        "url": "https://shuknuk.github.io/Earthlight/",
+        "name": "Earthlight",
+        "description": "Official site for Earthlight, the standalone real-time Earth live wallpaper and preview studio for Android.",
+        "publisher": {
+          "@type": "Person",
+          "name": "Kinshuk Goel",
+          "alternateName": "shuknuk",
+          "url": "https://github.com/shuknuk"
+        }
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://shuknuk.github.io/Earthlight/#app",
+        "name": "Earthlight",
+        "alternateName": "Marvelous Earth",
+        "applicationCategory": "PersonalizationApplication",
+        "operatingSystem": "Android 10+",
+        "softwareVersion": "2.0.0",
+        "fileSize": "14.6 MiB",
+        "url": "https://shuknuk.github.io/Earthlight/",
+        "downloadUrl": "https://github.com/shuknuk/Earthlight/releases/download/v2.0.0/Earthlight-v2.0.0.apk",
+        "releaseNotes": "https://github.com/shuknuk/Earthlight/releases/tag/v2.0.0",
+        "license": "https://opensource.org/licenses/MIT",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "Kinshuk Goel",
+          "url": "https://github.com/shuknuk"
+        },
+        "softwareRequirements": "Android 10 (API 29) or later, OpenGL ES 3.0, live wallpaper support",
+        "screenshot": [
+          "https://shuknuk.github.io/Earthlight/images/japan.png",
+          "https://shuknuk.github.io/Earthlight/images/uslock.png",
+          "https://shuknuk.github.io/Earthlight/images/newyork.png",
+          "https://shuknuk.github.io/Earthlight/images/times.png",
+          "https://shuknuk.github.io/Earthlight/images/winter.png",
+          "https://shuknuk.github.io/Earthlight/images/usaod.png"
+        ],
+        "description": "Standalone Android live wallpaper rendering real-time sunlight, 12 seasonal NASA Blue Marble composites, Black Marble city lights, 8,920 HYG stars, phase-lit Moon, EUMETSAT cloud motion, NOAA OVATION aurora forecasts, and First light unlock animations."
+      },
+      {
+        "@type": "SoftwareSourceCode",
+        "name": "Earthlight Source Code",
+        "codeRepository": "https://github.com/shuknuk/Earthlight",
+        "programmingLanguage": ["Java", "GLSL", "Python"],
+        "license": "https://opensource.org/licenses/MIT",
+        "runtimePlatform": "Android (OpenGL ES 3.0)"
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What Android devices support Earthlight?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Earthlight requires Android 10 (API 29) or later, OpenGL ES 3.0, and system live wallpaper support. It has been verified on a Galaxy S26+ running Android 17 for side-by-side installation and previews. Some phones restrict live wallpapers during physical Always-On Display even when the in-app AOD preview works."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can Earthlight coexist with Pixel Live Wallpapers?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Earthlight uses its own package ID (com.shuknuk.earthlight), preferences, and weather cache, so it installs cleanly alongside Pixel Live Wallpapers without replacing your active wallpaper."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does Earthlight track my GPS location?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Location is completely optional. You can pick from eight built-in city presets, or request a single foreground approximate fix rounded to 0.1 degrees and saved locally on the device. There is no continuous location tracking."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does the Studio time slider change my phone clock or active wallpaper?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Simulated time in Studio stays strictly inside the in-app preview. Your phone clock and active wallpaper continue following real UTC sunlight, real cloud imagery, and fresh forecasts."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does Earthlight work offline?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. The 3D globe shaders, 12 monthly Blue Marble textures, Black Marble night lights, terrain relief, 8,920-star HYG map, lunar albedo, country borders, and a bundled cloud fallback all ship inside the 14.6 MiB APK."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why is the APK signed with a debug certificate in v2.0.0?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The v2.0.0 GitHub release is signed with the existing local Android debug key (SHA-256 6929770e2416c10633adc21efc89a9006e301765a6f72fccb2dd3247a24a75a2) to preserve signature continuity for future updates. A locally built APK signed with a different key cannot update the published release in place."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand" href="#top" aria-label="Earthlight home">
+        <svg viewBox="0 0 54 54" aria-hidden="true">
+          <path fill="#254579" d="M27,3a24,24 0 1,1 0,48a24,24 0 1,1 0,-48"/>
+          <path fill="#8BCEFF" d="M8,42A24,24 0 0,1 41,7Q16,2 8,42"/>
+          <path fill="#F3FCFF" d="M5,36A24,24 0 0,1 32,3.5Q9,6 5,36"/>
+          <path fill="#091731" d="M9,42Q15,7 41,7A24,24 0 0,1 9,42"/>
+          <path fill="#EAF9FF" d="M35,12C36,21 37,22 46,23C37,24 36,25 35,34C34,25 33,24 24,23C33,22 34,21 35,12Z"/>
+        </svg>
+        <span>Earthlight</span>
+      </a>
+
+      <nav aria-label="Primary navigation">
+        <ul class="nav-links" id="nav-links">
+          <li><a href="#preview">Studio Preview</a></li>
+          <li><a href="#layers">Layers</a></li>
+          <li><a href="#timeline">Journey</a></li>
+          <li><a href="#download">Download</a></li>
+          <li><a href="#faq">FAQ</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <a class="btn btn-ghost btn-sm" href="https://github.com/shuknuk/Earthlight" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn btn-primary btn-sm" href="https://github.com/shuknuk/Earthlight/releases/download/v2.0.0/Earthlight-v2.0.0.apk">Get v2.0.0</a>
+        <button class="nav-toggle" id="nav-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="nav-links">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- Hero + Live Interactive Orbital Globe -->
+    <section class="hero" id="top">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="hero-eyebrow">Standalone · v2.0.0 · OpenGL ES 3.0</div>
+          <h1 class="hero-title">A live Earth<br><span class="accent">for your phone.</span></h1>
+          <p class="hero-lead">
+            Earthlight is the standalone home of <strong>Marvelous Earth</strong>. Follow real UTC sunlight, seasonal NASA imagery, amber city lights, 8,920 catalog stars, and NOAA aurora forecasts — then watch the sunlit edge fill with color on unlock.
+          </p>
+          <div class="hero-cta">
+            <a class="btn btn-primary btn-lg" id="hero-download" href="https://github.com/shuknuk/Earthlight/releases/download/v2.0.0/Earthlight-v2.0.0.apk">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+              Download APK · 14.6 MiB
+            </a>
+            <a class="btn btn-secondary btn-lg" href="https://github.com/shuknuk/Earthlight/releases/tag/v2.0.0" target="_blank" rel="noopener">Release notes</a>
+          </div>
+          <div class="hero-meta">
+            <span>Android 10+ (API 29–37)</span>
+            <span>·</span>
+            <span>MIT License</span>
+            <span>·</span>
+            <span>Offline-ready assets</span>
+            <span>·</span>
+            <span>No tracking</span>
+          </div>
+        </div>
+
+        <div class="globe-stage" aria-label="Interactive orbital globe preview">
+          <div class="globe-frame">
+            <canvas id="earth-canvas" width="960" height="960" aria-label="Interactive 3D Earth showing live sunlight terminator, night lights, clouds, and optional aurora oval. Drag to rotate."></canvas>
+            <div class="stage-hud-top">
+              <div class="hud-readout">
+                <span class="dot-live" id="hud-dot" aria-hidden="true"></span>
+                <span id="hud-status">Live</span>
+              </div>
+              <div class="hud-readout" aria-hidden="true">WebGL preview</div>
+            </div>
+            <div class="stage-hud-bottom">
+              <div>
+                <div class="hud-city-name" id="hud-city">New York</div>
+                <div class="hud-city-meta" id="hud-coords">40.7°N · 74.0°W</div>
+              </div>
+              <div class="hud-hint">Drag to rotate</div>
+            </div>
+          </div>
+
+          <div class="globe-controls" role="region" aria-label="Preview controls">
+            <div class="control-row">
+              <label class="sr-only" for="city-select">Preset city</label>
+              <select class="city-select" id="city-select">
+                <option value="0">New York</option>
+                <option value="1">San Francisco</option>
+                <option value="2">London</option>
+                <option value="3">New Delhi</option>
+                <option value="4">Tokyo</option>
+                <option value="5">Sydney</option>
+                <option value="6">São Paulo</option>
+                <option value="7">Cape Town</option>
+              </select>
+
+              <div class="segmented" role="group" aria-label="Display mode">
+                <button type="button" data-mode="home" aria-pressed="true">Home</button>
+                <button type="button" data-mode="lock" aria-pressed="false">Lock</button>
+                <button type="button" data-mode="aod" aria-pressed="false">AOD</button>
+              </div>
+            </div>
+
+            <div class="control-row">
+              <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+                <button type="button" class="chip-toggle" id="toggle-orbit" aria-pressed="false">Orbit</button>
+                <button type="button" class="chip-toggle is-aurora" id="toggle-aurora" aria-pressed="true">Aurora</button>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-unlock">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                Play unlock
+              </button>
+            </div>
+
+            <div class="scrubber-wrap">
+              <span class="scrubber-label" id="scrubber-label">Live</span>
+              <input class="scrubber" id="time-scrubber" type="range" min="0" max="1439" value="720" aria-label="Simulate time of day in selected city">
+              <button type="button" class="chip-toggle" id="btn-live" aria-pressed="true">Live</button>
+            </div>
+          </div>
+
+          <p class="globe-caption">
+            Interactive browser simulation using compressed textures from NASA Blue Marble, Black Marble &amp; bundled clouds. The Android app adds 12 seasonal composites, SRTM15+ relief, 8,920 HYG stars, live EUMETSAT clouds, and NOAA OVATION forecasts.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Astronomical Telemetry Strip -->
+    <section class="telemetry-strip" aria-label="Live astronomical readouts">
+      <div class="container telemetry-grid">
+        <div class="telemetry-item">
+          <div class="telemetry-label">Subsolar point (UTC)</div>
+          <div class="telemetry-value" id="tel-sun">Calculating…</div>
+          <div class="telemetry-note">Real-time terminator anchor</div>
+        </div>
+        <div class="telemetry-item">
+          <div class="telemetry-label">Moon phase (Schlyter)</div>
+          <div class="telemetry-value" id="tel-moon">Calculating…</div>
+          <div class="telemetry-note" id="tel-moon-phase">Geocentric model</div>
+        </div>
+        <div class="telemetry-item">
+          <div class="telemetry-label">Selected local time</div>
+          <div class="telemetry-value" id="tel-clock">--:--</div>
+          <div class="telemetry-note" id="tel-zone">New York · real time</div>
+        </div>
+        <div class="telemetry-item">
+          <div class="telemetry-label">Unlock choreography</div>
+          <div class="telemetry-value">1,800 / 2,800 ms</div>
+          <div class="telemetry-note">Color fill &amp; First light zoom</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screenshots & Studio Tour -->
+    <section class="section" id="preview">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">On-device previews</div>
+          <h2 class="section-title">Captured directly on Galaxy S26+ (Android 17).</h2>
+          <p class="section-desc">
+            Earthlight opens straight onto a live globe. Tap any city to reposition the horizon, switch between Home, Lock, and AOD previews, or open Studio to scrub today’s light without touching your phone clock or active wallpaper.
+          </p>
+        </div>
+
+        <div class="gallery-filters" role="group" aria-label="Filter screenshots">
+          <button type="button" class="chip-toggle" data-filter="all" aria-pressed="true">All views (6)</button>
+          <button type="button" class="chip-toggle" data-filter="home" aria-pressed="false">Home</button>
+          <button type="button" class="chip-toggle" data-filter="lock" aria-pressed="false">Lock &amp; AOD</button>
+          <button type="button" class="chip-toggle" data-filter="studio" aria-pressed="false">Studio</button>
+        </div>
+
+        <div class="gallery-grid">
+          <figure class="shot-card" data-category="home">
+            <button type="button" class="shot-trigger" data-caption="Tokyo in daylight — sunlight across the Pacific with specular ocean glint and northern aurora.">
+              <img src="images/japan.png" alt="Earthlight showing the Pacific in sunlight over Tokyo" width="720" height="1560" loading="lazy">
+            </button>
+            <figcaption class="shot-caption">
+              <strong>Tokyo in daylight</strong>
+              <span>Pacific sunlight, specular ocean glint, seasonal land tones and northern aurora arc.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="shot-card" data-category="lock">
+            <button type="button" class="shot-trigger" data-caption="First light lock preview — silver orbital rim and offline United States border contour under the stars.">
+              <img src="images/uslock.png" alt="First light lock preview showing the United States outlined under the stars" width="720" height="1560" loading="lazy">
+            </button>
+            <figcaption class="shot-caption">
+              <strong>First light lock</strong>
+              <span>Offline country contour traced beneath the stars before the 1,800 ms color fill reveal.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="shot-card" data-category="home">
+            <button type="button" class="shot-trigger" data-caption="New York at night — amber Black Marble city lights filtered through clouds beneath a live emerald aurora oval.">
+              <img src="images/newyork.png" alt="New York after dark with amber city lights and a green aurora" width="720" height="1560" loading="lazy">
+            </button>
+            <figcaption class="shot-caption">
+              <strong>New York at night</strong>
+              <span>Amber city lights softened through cloud cover beneath a NOAA OVATION aurora oval.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="shot-card" data-category="studio">
+            <button type="button" class="shot-trigger" data-caption="Inside Studio — scrub preview time to noon, switch Motion, Lock screen, Always-on display and Aurora toggles.">
+              <img src="images/times.png" alt="Studio with the preview clock set to noon and motion controls below" width="720" height="1560" loading="lazy">
+            </button>
+            <figcaption class="shot-caption">
+              <strong>Inside Studio</strong>
+              <span>Preview time slider, Motion, Lock screen, Always-on display, Aurora toggle and Open-Meteo summary.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="shot-card" data-category="studio">
+            <button type="button" class="shot-trigger" data-caption="Simulated winter midday — snow cover and sweeping cloud decks over North America.">
+              <img src="images/winter.png" alt="Snow and clouds across North America in a simulated midday view" width="720" height="1560" loading="lazy">
+            </button>
+            <figcaption class="shot-caption">
+              <strong>Seasonal midday preview</strong>
+              <span>Twelve Blue Marble monthly composites blend seamlessly to depict winter snow and clouds.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="shot-card" data-category="lock">
+            <button type="button" class="shot-trigger" data-caption="Living Earth always-on preview — narrow luminous rim and faint city embers on pure black.">
+              <img src="images/usaod.png" alt="Living Earth always-on preview with a narrow luminous rim and faint city lights" width="720" height="1560" loading="lazy">
+            </button>
+            <figcaption class="shot-caption">
+              <strong>Living Earth AOD</strong>
+              <span>In-app always-on preview with a razor luminous limb and subtle amber city embers.</span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="modes-grid">
+          <div class="mode-panel">
+            <h3>Motion modes</h3>
+            <ul class="mode-list">
+              <li><strong>Your location</strong>Stays centered on one of 8 cities or your rounded device fix.</li>
+              <li><strong>Orbit · 10 / 20 / 60 min</strong>Rotates the planet once per selected interval. Launcher swipes never steer Earth.</li>
+            </ul>
+          </div>
+          <div class="mode-panel">
+            <h3>Lock screen styles</h3>
+            <ul class="mode-list">
+              <li><strong>First light</strong>Silver lock silhouette and offline country trace with 2,800 ms unlock zoom.</li>
+              <li><strong>AOD outline</strong>Transitions out of the minimal atmospheric rim directly into the live globe.</li>
+              <li><strong>Full Earth</strong>Keeps the full sunlit Earth visible right on the lock screen.</li>
+            </ul>
+          </div>
+          <div class="mode-panel">
+            <h3>Always-on display styles</h3>
+            <ul class="mode-list">
+              <li><strong>Living Earth</strong>Narrow luminous rim with faint night-side city embers.</li>
+              <li><strong>Solar crescent</strong>Follows the bright edge of the current sunlight arc.</li>
+              <li><strong>Classic halo</strong>Clean minimal ring that stops rendering once doze settles.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Technical Rendering Layers -->
+    <section class="section section-alt" id="layers">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">Rendering stack</div>
+          <h2 class="section-title">Six precision layers, zero native bloat.</h2>
+          <p class="section-desc">
+            Written in pure Java and OpenGL ES 3.0 GLSL with 22 verified offline assets packed right inside the APK — no Pixel APKs, no decoded resources, and no native <code>lib/</code> binaries.
+          </p>
+        </div>
+
+        <div class="layers-grid">
+          <article class="layer-card">
+            <h3>Surface &amp; seasons <span class="layer-tag">NASA Blue &amp; Black Marble</span></h3>
+            <p>Twelve monthly NASA Blue Marble composites (2004) anchored to the 15th of each month UTC blend smoothly throughout the year, showing shifting snowlines and vegetation alongside Black Marble night lights.</p>
+          </article>
+
+          <article class="layer-card">
+            <h3>Sky &amp; lunar model <span class="layer-tag">HYG v4.0 · Schlyter</span></h3>
+            <p>8,920 stars through visual magnitude 6.5 (J2000, B–V tinted), an illustrated Milky Way, and a phase-lit Moon computed from Paul Schlyter’s orbital elements. The Moon enters frame when its orbit aligns — and its light still touches the oceans offscreen.</p>
+          </article>
+
+          <article class="layer-card">
+            <h3>Atmosphere &amp; clouds <span class="layer-tag">EUMETSAT IR</span></h3>
+            <p>Perspective sunlight, SRTM15+ relief shading, ocean specular reflections, cloud shadows, and city light filtered through clouds. Cloud motion fields are estimated via optical flow between 3-hour EUMETView infrared frames when available.</p>
+          </article>
+
+          <article class="layer-card">
+            <h3>Space weather &amp; storms <span class="layer-tag">NOAA SWPC · nowCOAST</span></h3>
+            <p>Optional NOAA OVATION aurora forecast grids paint luminous ovals near both poles when fresh forecasts are cached. Lightning flashes visualize regional NOAA nowCOAST storm density rather than individual strikes.</p>
+          </article>
+
+          <article class="layer-card">
+            <h3>UTC lighting, local framing <span class="layer-tag">Choreographer</span></h3>
+            <p>UTC drives solar and lunar geometry while your phone’s time zone frames the camera. Choreographer drives active transitions only and stops rendering once doze settles. Each preview surface owns its render thread through final cleanup.</p>
+          </article>
+
+          <article class="layer-card">
+            <h3>Offline country trace <span class="layer-tag">countries.bin</span></h3>
+            <p>A compressed 4096×2048 Natural Earth border grid ships inside the APK as raw <code>countries.bin</code> (stored uncompressed by Gradle) to trace your country’s silhouette during First light without any network lookup.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Heritage & Release Journey -->
+    <section class="section" id="timeline">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">Heritage &amp; releases</div>
+          <h2 class="section-title">From Pixel ports to a standalone Earth.</h2>
+          <p class="section-desc">
+            Earthlight starts at <strong>v2.0.0</strong> while preserving all 24 inherited commits and 17 tags through Starlight v1.7.2. <a href="https://github.com/shuknuk/pixel-live-wallpapers" target="_blank" rel="noopener">Pixel Live Wallpapers</a> remains intact with its own copy of Marvelous Earth, preferences, and caches.
+          </p>
+        </div>
+
+        <ol class="timeline">
+          <li class="timeline-item is-current">
+            <div class="timeline-meta">
+              <span class="timeline-ver">v2.0.0</span>
+              <span class="timeline-date">Dec 2026</span>
+            </div>
+            <h3>Standalone Earthlight &amp; Studio</h3>
+            <p>Independent package <code>com.shuknuk.earthlight</code>, adaptive icon, direct globe launch, 8 city presets, optional foreground location, Home / Lock / AOD previews, unlock playback, Studio time scrubber, and Android system preview routing.</p>
+          </li>
+          <li class="timeline-item">
+            <div class="timeline-meta">
+              <span class="timeline-ver">v1.7.2</span>
+              <span class="timeline-date">First light</span>
+            </div>
+            <h3>Stars through unlock &amp; softer lightning</h3>
+            <p>Carried catalog stars smoothly across the First light unlock transition and refined regional NOAA lightning glow for calmer night views.</p>
+          </li>
+          <li class="timeline-item">
+            <div class="timeline-meta">
+              <span class="timeline-ver">v1.7.0 – v1.7.1</span>
+              <span class="timeline-date">Celestial</span>
+            </div>
+            <h3>Lunar phases, HYG stars &amp; seasonal Earth</h3>
+            <p>Added Schlyter lunar orbits, offscreen moonlight reflections, 8,920 catalog stars, 12 monthly Blue Marble composites, and per-preview worker thread lifetime fixes.</p>
+          </li>
+          <li class="timeline-item">
+            <div class="timeline-meta">
+              <span class="timeline-ver">v1.6.0 – v1.6.2</span>
+              <span class="timeline-date">Aurora &amp; trace</span>
+            </div>
+            <h3>NOAA auroras, EUMETSAT flow &amp; silver silhouette</h3>
+            <p>Paired consecutive satellite IR frames for cloud motion, integrated NOAA OVATION aurora grids, and added the offline country border trace reveal on unlock.</p>
+          </li>
+          <li class="timeline-item">
+            <div class="timeline-meta">
+              <span class="timeline-ver">v1.3.1 – v1.4.2</span>
+              <span class="timeline-date">Orbital Window &amp; Daybreak</span>
+            </div>
+            <h3>Terrain relief, precomputed sunlight &amp; AOD styles</h3>
+            <p>Built the GLES 3.0 globe renderer, SRTM15+ relief shading, decoupled launcher gestures, local-time camera framing, and three always-on display styles.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Download, Hardware Verification & Build from Source -->
+    <section class="section section-alt" id="download">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">Install &amp; verify</div>
+          <h2 class="section-title">Download v2.0.0 or build from source.</h2>
+          <p class="section-desc">
+            Every release APK is published through GitHub Releases with exact SHA-256 checksums, signer continuity details, and honest device verification notes.
+          </p>
+        </div>
+
+        <div class="download-grid">
+          <div class="panel">
+            <h3>Earthlight v2.0.0 · Signed APK</h3>
+            <p>Requires Android 10 (API 29) or later, OpenGL ES 3.0, and live wallpaper support.</p>
+
+            <div style="display:flex; flex-wrap:wrap; gap:0.75rem; margin-bottom:1.25rem;">
+              <a class="btn btn-primary" href="https://github.com/shuknuk/Earthlight/releases/download/v2.0.0/Earthlight-v2.0.0.apk">Download Earthlight-v2.0.0.apk</a>
+              <a class="btn btn-secondary" href="https://github.com/shuknuk/Earthlight/releases/tag/v2.0.0" target="_blank" rel="noopener">View release on GitHub</a>
+            </div>
+
+            <ol class="install-steps">
+              <li>Install <strong>Earthlight-v2.0.0.apk</strong> (package <code>com.shuknuk.earthlight</code>, version code <code>20000</code>).</li>
+              <li>Tap the <strong>city name</strong> to pick from 8 cities or request a one-shot approximate fix. Tap the globe to hide or restore controls.</li>
+              <li>Explore <strong>Home</strong>, <strong>Lock</strong>, <strong>AOD</strong>, <strong>Unlock</strong>, and <strong>Studio</strong> settings.</li>
+              <li>Tap <strong>Set wallpaper</strong> and confirm in Android’s preview. Select Home and Lock together where supported for the full transition.</li>
+            </ol>
+
+            <div class="hash-box">
+              <div class="hash-head">
+                <span class="hash-label">APK SHA-256</span>
+                <button type="button" class="copy-btn" data-copy-target="sha-apk">Copy</button>
+              </div>
+              <code class="hash-value" id="sha-apk">25a494d8932c9418e7faa776d8e1a796c675959d7aaa89a427fc27e71d6be5f0</code>
+            </div>
+
+            <div class="hash-box">
+              <div class="hash-head">
+                <span class="hash-label">Signing certificate SHA-256 (local debug key)</span>
+                <button type="button" class="copy-btn" data-copy-target="sha-cert">Copy</button>
+              </div>
+              <code class="hash-value" id="sha-cert">6929770e2416c10633adc21efc89a9006e301765a6f72fccb2dd3247a24a75a2</code>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Hardware verification status</h3>
+            <p>Galaxy S26+ running Android 17 (checked side-by-side alongside Pixel Live Wallpapers).</p>
+
+            <table class="check-table">
+              <tbody>
+                <tr>
+                  <th>Side-by-side install</th>
+                  <td><span class="status-ok">Verified</span> — original collection remained active</td>
+                </tr>
+                <tr>
+                  <th>City &amp; Orbit controls</th>
+                  <td><span class="status-ok">Verified</span> — Tokyo, New York, Orbit, Aurora</td>
+                </tr>
+                <tr>
+                  <th>Previews &amp; return</th>
+                  <td><span class="status-ok">Verified</span> — Home, Lock, AOD, unlock &amp; Android preview</td>
+                </tr>
+                <tr>
+                  <th>Pending checks</th>
+                  <td><span class="status-pending">Untested</span> — standalone assignment, physical doze, fresh location consent, other devices &amp; long-term battery</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <h3 style="margin-top:1.55rem;">Build from source</h3>
+            <p style="margin-bottom:0.4rem;">Needs JDK 17+, Gradle 9.6.0 wrapper, Android SDK Platform 37 &amp; Build Tools 37.0.0. Run <code>./tools/check.sh</code> to execute unit tests, lint, release build, and byte-level asset verification.</p>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="hash-label">Shell</span>
+                <button type="button" class="copy-btn" data-copy-target="build-cmd">Copy</button>
+              </div>
+              <pre id="build-cmd">git clone https://github.com/shuknuk/Earthlight.git
+cd Earthlight
+./gradlew :app:assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Privacy & Credits -->
+    <section class="section" id="privacy">
+      <div class="container two-col">
+        <div class="panel">
+          <div class="section-kicker" style="margin-bottom:0.35rem;">Data &amp; privacy</div>
+          <h3>Offline by design, location optional.</h3>
+          <ul class="clean-list" style="margin-top:1rem;">
+            <li><strong>Optional one-shot location.</strong> Device mode requests a single foreground approximate fix, rounds it to <code>0.1°</code>, and saves it locally. No continuous tracking.</li>
+            <li><strong>Clear network boundaries.</strong> Only rounded or preset coordinates are sent to <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> for local forecasts.</li>
+            <li><strong>Public weather feeds.</strong> Clouds fetch from <a href="https://view.eumetsat.int/" target="_blank" rel="noopener">EUMETView</a>, aurora forecasts from <a href="https://www.swpc.noaa.gov/" target="_blank" rel="noopener">NOAA SWPC</a>, and lightning density from <a href="https://nowcoast.noaa.gov/" target="_blank" rel="noopener">NOAA nowCOAST</a>.</li>
+            <li><strong>No cleartext traffic or backups.</strong> The manifest disables backups and enforces HTTPS for all network refreshes.</li>
+          </ul>
+        </div>
+
+        <div class="panel">
+          <div class="section-kicker" style="margin-bottom:0.35rem;">Origins &amp; credits</div>
+          <h3>Open code and attributed science data.</h3>
+          <ul class="clean-list" style="margin-top:1rem;">
+            <li><strong>Source code:</strong> <a href="https://github.com/shuknuk/Earthlight/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a> © 2026 Kinshuk Goel.</li>
+            <li><strong>Earth &amp; Moon:</strong> NASA Earth Observatory Blue Marble Next Generation (2004), Black Marble, and NASA SVS CGI Moon Kit (LRO/ASU).</li>
+            <li><strong>Star catalog:</strong> David Nash’s HYG Stellar Database v4.0 — adapted star map licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</li>
+            <li><strong>Borders, relief &amp; sky:</strong> Natural Earth, SRTM15+ via GMT (Tozer et al., 2019), modified EUMETSAT data, Live Cloud Maps, NOAA, Open-Meteo, and Paul Schlyter’s planetary position equations.</li>
+          </ul>
+          <p style="margin:1.1rem 0 0; font-size:0.86rem;">
+            <a href="https://github.com/shuknuk/Earthlight/blob/main/app/src/main/assets/marvelous/CREDITS.txt" target="_blank" rel="noopener">Read full CREDITS.txt on GitHub →</a>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ (Mirrored in JSON-LD FAQPage) -->
+    <section class="section section-alt" id="faq">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">Questions</div>
+          <h2 class="section-title">Frequently asked questions.</h2>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item">
+            <summary>What Android devices support Earthlight?</summary>
+            <div class="faq-answer">
+              <p>Earthlight requires Android 10 (API 29) or later, OpenGL ES 3.0, and system live wallpaper support. It has been verified on a Galaxy S26+ running Android 17 for side-by-side installation and previews. Some phones restrict live wallpapers during physical Always-On Display even when the in-app AOD preview works.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Can Earthlight coexist with Pixel Live Wallpapers?</summary>
+            <div class="faq-answer">
+              <p>Yes. Earthlight uses its own package ID (<code>com.shuknuk.earthlight</code>), preferences, and weather cache, so it installs cleanly alongside <a href="https://github.com/shuknuk/pixel-live-wallpapers" target="_blank" rel="noopener">Pixel Live Wallpapers</a> without replacing your active wallpaper.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Does Earthlight track my GPS location?</summary>
+            <div class="faq-answer">
+              <p>No. Location is completely optional. You can pick from eight built-in city presets, or request a single foreground approximate fix rounded to 0.1° and saved locally on the device. There is no continuous location tracking.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Does the Studio time slider change my phone clock or active wallpaper?</summary>
+            <div class="faq-answer">
+              <p>No. Simulated time in Studio stays strictly inside the in-app preview. Your phone clock and active wallpaper continue following real UTC sunlight, real cloud imagery, and fresh forecasts.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Does Earthlight work offline?</summary>
+            <div class="faq-answer">
+              <p>Yes. The 3D globe shaders, 12 monthly Blue Marble textures, Black Marble night lights, terrain relief, 8,920-star HYG map, lunar albedo, country borders, and a bundled cloud fallback all ship inside the 14.6 MiB APK.</p>
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Why is the APK signed with a debug certificate in v2.0.0?</summary>
+            <div class="faq-answer">
+              <p>The v2.0.0 GitHub release is signed with the existing local Android debug key (<code>6929770e…a24a75a2</code>) to preserve signature continuity for future updates. A locally built APK signed with a different key cannot update the published release in place.</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-meta">
+        Earthlight v2.0.0 · Made by <a href="https://github.com/shuknuk" target="_blank" rel="noopener">Kinshuk Goel (shuknuk)</a> · MIT License
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/shuknuk/Earthlight" target="_blank" rel="noopener">Repository</a>
+        <a href="https://github.com/shuknuk/Earthlight/releases/tag/v2.0.0" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/shuknuk/pixel-live-wallpapers" target="_blank" rel="noopener">Pixel Live Wallpapers</a>
+        <a href="https://github.com/shuknuk/Earthlight/blob/main/app/src/main/assets/marvelous/CREDITS.txt" target="_blank" rel="noopener">Data credits</a>
+        <a href="sitemap.xml">Sitemap</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Lightbox Modal -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Screenshot viewer" hidden>
+    <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Close screenshot viewer">×</button>
+    <button type="button" class="lightbox-nav lightbox-prev" id="lightbox-prev" aria-label="Previous screenshot">‹</button>
+    <div class="lightbox-inner">
+      <img id="lightbox-img" src="" alt="">
+      <div class="lightbox-cap" id="lightbox-cap"></div>
+    </div>
+    <button type="button" class="lightbox-nav lightbox-next" id="lightbox-next" aria-label="Next screenshot">›</button>
+  </div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
