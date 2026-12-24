@@ -352,8 +352,8 @@ def prepare_base_from_p3():
         yml = f.read()
     yml = re.sub(r"minSdkVersion: \d+", "minSdkVersion: 29", yml)
     yml = re.sub(r"targetSdkVersion: \d+", "targetSdkVersion: 35", yml)
-    yml = re.sub(r"versionCode: .*", "versionCode: 16000701", yml)
-    yml = re.sub(r"versionName: .*", "versionName: 1.7.1", yml)
+    yml = re.sub(r"versionCode: .*", "versionCode: 16000702", yml)
+    yml = re.sub(r"versionName: .*", "versionName: 1.7.2", yml)
     with open(ypath, "w") as f:
         f.write(yml)
     print("Prepared base UNIFIED from p3 + p5_ik libGDX + arm64 libs.")

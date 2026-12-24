@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 import android.graphics.SurfaceTexture;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.view.Choreographer;
 import android.view.Surface;
 import android.view.TextureView;
 import java.io.IOException;
@@ -91,7 +92,7 @@ final class EarthPreview extends TextureView implements TextureView.SurfaceTextu
     }
 
     // Each texture owns its EGL state, including during a rapid detach/reattach.
-    private final class Renderer implements Runnable {
+    private final class Renderer implements Runnable, Choreographer.FrameCallback {
         final HandlerThread thread=new HandlerThread("Earth studio");
         final Handler queue;
         final SurfaceTexture texture;
@@ -117,6 +118,10 @@ final class EarthPreview extends TextureView implements TextureView.SurfaceTextu
                     thread.quitSafely();
                 }
             });
+        }
+
+        @Override public void doFrame(long time) {
+            if (!queue.hasCallbacks(this)) run();
         }
 
         @Override public void run() {
@@ -151,8 +156,14 @@ final class EarthPreview extends TextureView implements TextureView.SurfaceTextu
                 globe=null;
                 return;
             }
-            if (visible && renderer==this && !queue.hasCallbacks(this))
-                queue.postDelayed(this,start!=0 ? 16 : ring ? 60000 : period>0 ? 125 : 250);
+            if (!visible || renderer!=this || queue.hasCallbacks(this)) return;
+            if (start!=0 && elapsed<EarthControls.zoomDuration(prefs)) {
+                Choreographer clock=Choreographer.getInstance();
+                clock.removeFrameCallback(this);
+                clock.postFrameCallback(this);
+            } else {
+                queue.postDelayed(this,ring ? 60000 : period>0 ? 125 : 250);
+            }
         }
     }
 }

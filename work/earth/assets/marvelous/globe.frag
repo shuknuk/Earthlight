@@ -315,13 +315,27 @@ void main() {
     float md=moon.x-center.x;
     vec3 lm=moon.z*vec3(sin(md)*cos(moon.y),sin(moon.y),cos(md)*cos(moon.y));
     vec3 spaceBg = vec3(0.0);
-    if (planetCov < 0.999) {
-        vec3 q=catalogRay(rd);
+    vec3 lockSky = vec3(0.0);
+    if (planetCov < 1.) {
+        // Anchor the catalog to the final Home projection. Let stars spread just
+        // a little on unlock, independently of the much closer globe silhouette.
+        vec3 skyRay=rd;
+        if (traceOn>.5 && home<1.) {
+            vec3 axis=normalize(view-up*sin(.14*dawn+.08*dusk)+right*(.06*dawn));
+            vec3 horizontal=normalize(cross(up,axis));
+            float range=2.9375-.75*closeUp;
+            float scale=(.425+closeUp)*mix(.86,1.,portrait)*sqrt(range*range-1.);
+            vec2 xy=(screen*(1.+.055*(1.-home))-baseShift)/scale;
+            skyRay=normalize(-axis+xy.x*horizontal+xy.y*cross(axis,horizontal));
+        }
+        vec3 q=catalogRay(skyRay);
         vec2 uv=vec2(atan(q.y,q.x)/(2.*PI),.5-asin(clamp(q.z,-1.,1.))/PI);
         float pixel=tanAlpha/(radius*width);
         vec3 st=textureLod(starMap,uv,0.).rgb;
-        spaceBg=st*sqrt(st)*(.22+.66*nightExposure)+milkyWay(q,nightExposure);
-        spaceBg=lunarDisk(spaceBg,ro,rd,lm,s,pixel)*transmittance;
+        vec3 stars=st*sqrt(st)*(.22+.66*nightExposure);
+        vec3 galaxy=milkyWay(q,nightExposure);
+        lockSky=stars*.78+galaxy*.25;
+        spaceBg=lunarDisk(stars+galaxy,ro,skyRay,lm,s,pixel)*transmittance;
     }
 
     // Whisper-subtle 557.7nm oxygen limb airglow on the dark horizon.
@@ -409,8 +423,20 @@ void main() {
         cities += cloud * (1.0 - cloud * 0.35) * vec3(0.90, 0.45, 0.14) * cHalo * 0.55;
 
         float activity = textureLod(storms, uv, 2.2).a;
-        float pulse = pow(max(0.0, sin(clock * 1.884956 + 4.0 * sin(uv.x * 35.0 + uv.y * 17.0))), 16.0);
-        vec3 stormLight = stormEnabled * min(1.0, activity * 3.0) * pulse * cloud * vec3(0.32, 0.44, 0.85);
+        // Density is regional. Pulse stationary cloud cells independently
+        // instead of sweeping a sine wave across the entire storm front.
+        vec3 stormLight=vec3(0.);
+        if (stormEnabled>.5 && activity>.001 && nightMask>0.) {
+            vec2 grid=uv*vec2(128.,64.);
+            vec2 cell=floor(grid);
+            float seed=hash13(vec3(cell,7.));
+            float cycles=4.+floor(seed*6.);
+            float t=fract(clock*cycles/60.+hash13(vec3(cell,31.)));
+            float pulse=1.-smoothstep(0.,.075,abs(t-.5));
+            vec2 offset=fract(grid)-.5;
+            float falloff=1.-smoothstep(.08,.50,length(offset));
+            stormLight=min(1.,activity*3.)*cloud*falloff*pulse*vec3(.058,.081,.145);
+        }
 
         vec3 nightBase = albedo * 0.015 + vec3(0.006, 0.010, 0.022) * cloud + cities + stormLight;
         // Night-adapted exposure. The disk and the water reflection use the
@@ -444,15 +470,21 @@ void main() {
         vec3 rim=(.5+.5*key)*(silver*core+vec3(.20,.52,.99)*mist);
         float luma=dot(finalRgb,vec3(.2126,.7152,.0722));
         vec3 ink=vec3(.55,.73,.92)*(.51*border+.055*sqrt(luma)*planetCov);
-        ink+=rim+vec3(.06,.12,.21)*pow(min(r,1.),12.)*planetCov*key;
+        ink+=vec3(.06,.12,.21)*pow(min(r,1.),12.)*planetCov*key;
 
-        // Radiance diffuses in from the lit limb. The underlying texture is
-        // registered to the very same rays as the outline, including mid-reversal.
-        float depth=clamp((1.-r)*.68+.32*(.5-.5*incidence),0.,1.);
-        float fill=smoothstep(.015+.26*depth,.52+.48*depth,reveal);
-        float skyFill=smoothstep(.16,.95,reveal);
-        float amount=mix(skyFill,fill,planetCov);
-        vec3 painted=mix(ink-rim,finalRgb,amount)+rim*(1.-smoothstep(.30,.96,reveal));
+        // The lit horizon brightens first. Keep the contour registered to
+        // the surface, letting terrain and city light replace it locally.
+        float depth=clamp(.53*(1.-min(r,1.))+.47*(.5-.5*incidence),0.,1.);
+        float fill=smoothstep(.025+.42*depth,.56+.39*depth,reveal);
+        float edgeLight=4.*fill*(1.-fill)*key;
+        vec3 lit=mix(ink,finalRgb,fill);
+        lit+=vec3(.028,.053,.082)*edgeLight*(.24+sqrt(luma));
+        vec3 sky=mix(toSrgb(acesFilm(lockSky*1.15)),finalRgb,smoothstep(.05,.90,reveal));
+        // finalRgb already includes planet coverage. Avoid a dark edge as the
+        // last pixels of the outline dissolve into the real atmosphere.
+        vec3 painted=mix(sky,lit,planetCov);
+        float dissolve=smoothstep(.18,.90,reveal);
+        painted+=rim*(1.+.23*edgeLight)*(1.-dissolve);
         finalRgb=mix(finalRgb,painted,trace);
     }
 

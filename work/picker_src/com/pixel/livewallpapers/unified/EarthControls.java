@@ -231,7 +231,7 @@ final class EarthControls {
         card.addView(footer,bottom);
     }
 
-    static final int FILL_MS=1500, FIRST_LIGHT_ZOOM_MS=3000, DEFAULT_ZOOM_MS=2600;
+    static final int FILL_MS=1800, FIRST_LIGHT_ZOOM_MS=2800, DEFAULT_ZOOM_MS=2600;
 
     static int zoomDuration(SharedPreferences settings) {
         return lockStyle(settings)==2 ? FIRST_LIGHT_ZOOM_MS : DEFAULT_ZOOM_MS;

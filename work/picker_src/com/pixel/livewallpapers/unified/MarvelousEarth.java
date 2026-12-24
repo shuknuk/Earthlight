@@ -18,6 +18,12 @@ public final class MarvelousEarth extends WallpaperService {
         private final SharedPreferences prefs = EarthControls.prefs(MarvelousEarth.this);
         private final Handler worker;
         private final Runnable render = this::draw;
+        // Vsync only during transitions. Coalesce broadcasts with an outstanding
+        // frame and leave the low-frequency idle and doze paths on the Handler.
+        private final Choreographer.FrameCallback frame=this::onFrame;
+        private void onFrame(long time) {
+            if (!worker.hasCallbacks(render)) render.run();
+        }
         private volatile boolean visible, ready;
         private volatile int width, height;
         private Globe globe;
@@ -180,7 +186,13 @@ public final class MarvelousEarth extends WallpaperService {
                 boolean activeSky=globe.draw(width,height,EarthControls.latitude(prefs,city),lon,now,zoom,shade,fill,hour,style);
                 if (sleeping && shade==1) return;
                 boolean moving=fill!=fillTarget || zoom!=target || shade!=(outline ? 1 : 0);
-                delay=moving ? 16 : outline ? 60000 : activeSky ? 150 : period>0 ? 250 : changingView(hour) ? 1000 : 2000;
+                if (moving) {
+                    Choreographer clock=Choreographer.getInstance();
+                    clock.removeFrameCallback(frame);
+                    clock.postFrameCallback(frame);
+                    return;
+                }
+                delay=outline ? 60000 : activeSky ? 150 : period>0 ? 250 : changingView(hour) ? 1000 : 2000;
             } catch (IOException | IllegalStateException | IllegalArgumentException error) {
                 release();
                 android.util.Log.w("Earth","Renderer reset",error);

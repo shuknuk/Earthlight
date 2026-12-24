@@ -22,6 +22,12 @@ The engine uses a dedicated libGDX DEX, shader compatibility patches and separat
 
 Marvelous Earth uses OpenGL ES 3, NASA Blue Marble and Black Marble imagery, EUMETView infrared maps with a Live Cloud Maps fallback, NOAA OVATION aurora forecasts and NOAA nowCOAST regional lightning density. Flashes are animated visualizations of density, not individual observed strikes. Open-Meteo supplies cached forecasts. Users may choose a city or request a foreground location fix, rounded to 0.1 degree for weather requests. Location is not continuously tracked. Cloud and lightning freshness depends on upstream availability.
 
+### Starlight v1.7.2 · shukdex/starlight
+
+- First light uses the Home catalog projection behind the awake Lock silhouette. Stars expand slightly during unlock. Keep the early AOD return star-free. The sun-facing edge leads the color reveal over 1,800 ms as the camera settles over 2,800 ms. Keep the timing shared between EarthPreview and MarvelousEarth.
+- Use Choreographer on each render thread during active transitions only. Keep idle refresh delays and stop scheduling in settled doze. NOAA density now gates local, independently timed cloud illumination. Avoid the old sweeping pulse across the globe.
+- Galaxy S26+ Android 17 verified the in-place update, First light preview, Play unlock, Android preview and exit, Dozing ring, awake stars and outline, unlock fill and both screen assignments. Seven-second captures of the system preview showed less intense transient highlights. These are short checks, not a battery or sustained frame-rate benchmark.
+
 ### Celestial v1.7.1 · shukdex/celestial
 
 - On a Galaxy S26+ running Android 17, v1.7.0 crashed after returning from Android preview and tapping Done. TextureView can call onSurfaceTextureDestroyed after onDetachedFromWindow cleared the old worker. Keep each texture’s render queue alive until the final swap completes, then release EGL, Surface and SurfaceTexture on its own queue before quitting.
