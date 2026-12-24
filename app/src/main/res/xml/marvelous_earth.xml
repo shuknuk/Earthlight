@@ -1,0 +1,3 @@
+<wallpaper xmlns:android="http://schemas.android.com/apk/res/android"
+ android:settingsActivity="com.shuknuk.earthlight.MainActivity" android:thumbnail="@drawable/marvelous_earth" android:author="@string/earth_credit"
+ android:description="@string/earth_about" />

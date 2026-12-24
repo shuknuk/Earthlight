@@ -1,67 +1,73 @@
-# Pixel Live Wallpapers (Unified Pixel 1 - Pixel 5)
+<div align="center">
 
-A unified, standalone Android live wallpaper setter and engine port combining Google Pixel 1 through Pixel 5 live wallpapers (72 wallpaper services and variations) into a single installable `arm64-v8a` APK for Android 10 through Android 16+ (`minSdk 29`, `targetSdk 35`).
+# Earthlight
 
-## Marvelous Earth · Celestial
+**A live Earth for your Android home and lock screens.**
 
-The original Marvelous Earth wallpaper is included alongside the Pixel collection. Its orbital camera sees a phase-lit Moon only when the viewing geometry allows. Moonlight can illuminate the oceans and clouds while the Moon is outside the frame. The sky uses 8,920 catalog stars and an illustrated Milky Way. Seasons blend twelve NASA Blue Marble composites from 2004. The seasonal maps, Moon and stars work offline.
+[Download v2.0.0 · 14.6 MiB](https://github.com/shuknuk/Earthlight/releases/download/v2.0.0/Earthlight-v2.0.0.apk) &nbsp; · &nbsp; [Release notes](https://github.com/shuknuk/Earthlight/releases/tag/v2.0.0) &nbsp; · &nbsp; [Build from source](#build-from-source)
 
-[Celestial data credits and licenses](work/earth/assets/marvelous/CREDITS.txt) include NASA imagery and David Nash’s HYG v4.0. The adapted star texture is licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+<img src="docs/images/japan.png" alt="Earthlight showing the Pacific in sunlight over Tokyo" width="31%"> <img src="docs/images/uslock.png" alt="First light lock preview showing the United States outlined under the stars" width="31%"> <img src="docs/images/newyork.png" alt="New York after dark with amber city lights and a green aurora" width="31%">
 
-## Overview
+*Tokyo in daylight &nbsp; · &nbsp; First light &nbsp; · &nbsp; New York at night*
 
-- **72 Live Wallpaper Variations** across Pixel 1, Pixel 2, Pixel 3 (U18), Pixel 4, Pixel 4a (Eclipse), and Pixel 5, built from standalone full-asset ports rather than Play Store dynamic-feature stubs.
-- **Material You Setter UI**: Edge-to-edge dark interface with Android 12+ dynamic system colors, real-time search, generation filter pills, custom vector Pixel phone silhouettes, and async thumbnail caching.
-- **Material You Adaptive Icon**: Vector-based adaptive icon (`ic_launcher_unified`) with `values-v31` dynamic accents and an Android 13+ `<monochrome>` layer.
-- **Mali GPU and Modern Android Stability Fixes**:
-  - Upgraded all `lowp` GLSL qualifiers to `highp` across 57 shaders so modern Mali and strict OpenGL ES drivers do not fail compilation or collapse geometry.
-  - Fixed `surfandturf/composed.frag` local variable `map` shadowing `map(...)`, and fixed `sights/planet/planet.vert` `u_light` type mismatch (`mat4` to `vec3`).
-  - Set libGDX `ShaderProgram.pedantic = false` to avoid fatal runtime errors on unused uniforms.
-  - Patched `AndroidLiveWallpaperService$AndroidWallpaperEngine.onPause()` to check `app` instead of `linkedEngine`, preventing `NullPointerException` crashes on exit/switch.
-  - Isolated each Pixel generation in its own `android:process` (`:p1`, `:p2`, base `:p3`, `:p4`, `:p4a`, `:p5`) with shaded support libraries (`p1x`, `p2x`, `p4x`, `p4ax`, `p5x`) and XML layout class shading.
+</div>
 
-## Included Collections
+Earthlight is the standalone home of **Marvelous Earth**. Choose a city and watch the terminator move across the globe, or let Earth turn slowly in Orbit. When you unlock, the sunlit edge fills with color and the camera moves toward the surface. The stars stay in view.
 
-- **Pixel 1 (2016) - Live Earth & Horizons** (`8` services): Your World (Live Earth), Whitehaven Beach, Garden (Kent), Half Dome, Horizon, Arches National Park (Moab), Shinjuku (Tokyo), Pantheon.
-- **Pixel 2 (2017) - Living Universe** (`25` variations): A walk in the clouds (Hawaii), Hidden fires (Mount Vesuvius), Calming coastline (Lagos), Hint of salt (Salar de Uyuni), Flying above (Monument Valley), Gooey (6 variants), Glimmer (6 variants), World comes to you, Planet red, Your whirled (3 variants).
-- **Pixel 3 (2018) - Come Alive** (`27` variations): Groove (3 variants), Bubble Up (3 variants), Bloom / Spark / Burst (6 Tactile variants), Pixie (3 variants), A Drop in the Ocean (3 variants), City Silhouette (San Francisco & New York), Marvelous Marble, Moon Shot, New Horizons, Tropical Voyage (Fiji), White Sands (Sonoran Desert), Bird's-Eye View (Zion), Light the Way (Schwyz).
-- **Pixel 4 & 4a (2019-2020) - Motion & Doodle** (`9` services): Doodle, Compass, Sights From The Sun, Uluru (Australia), Tarout Bay (Saudi Arabia), Garden (Leafy, Rocky, Prickly), Eclipse (Pixel 4a).
-- **Pixel 5 (2020) - Moving Shadows & Rhythm** (`3` services): Moving Shadows, Stepping Stones, Conveyor Belt.
+## Take it for a spin
 
-Note on Pixel 6: Pixel 6 shipped primarily with static Material You collections (`PixelWallpapers2021`), while `PixelLiveWallpaperPrebuilt` (`oriole`) is a Play Store dynamic-feature base stub (`android:enabled="false"` with color-extractor thumbnails only). It was removed in `v1.1.0` so every wallpaper included in the app has full local assets.
+1. Install the [signed APK](https://github.com/shuknuk/Earthlight/releases/latest) on a device with Android 10 or later, OpenGL ES 3.0 and live wallpaper support.
+2. Tap the **city name** to choose one of eight cities or request an approximate device location. Tap the globe to hide or restore the controls.
+3. Try **Home**, **Lock** and **AOD**. Tap **Unlock** to play the transition. Open **Studio** to change motion, lock style, the always-on outline or auroras.
+4. Tap **Set wallpaper** and confirm in Android's preview. Choose Home and Lock together where supported to see the complete transition.
 
-## Setting and verifying a wallpaper
+Android controls which screens are available. Some phones hide live wallpaper during doze even if the AOD preview works. Once Earthlight is active, saved style and location changes apply live.
 
-Select **Pixel 3 → Marvelous Marble → Preview & Set Wallpaper**, then choose **Set wallpaper → Home screen and lock screen** in Samsung’s preview to apply it to both. Choose **Home screen** or **Lock screen** to change just one. Google Wallpapers is optional. The Pixel 3 Earth engine uses its fallback location if location access is unavailable.
+## Inside Studio
 
-On a Galaxy S26+ running Android 17, v1.1.4 rendered the preview but failed at confirmation because the 27 Pixel 3 descriptors advertised ambient mode. Android requires the privileged `AMBIENT_WALLPAPER` permission for that feature. The merge now removes the flag. The v1.1.5 test package successfully applied Pixel 3 Marvelous Marble to Home with location disabled. Compass and Glimmer also rendered in preview after restoring the postprocessing shaders and updating receiver registration.
+<div align="center">
+<img src="docs/images/times.png" alt="Studio with the preview clock set to noon and motion controls below" width="29%"> <img src="docs/images/winter.png" alt="Snow and clouds across North America in a simulated midday view" width="29%"> <img src="docs/images/usaod.png" alt="Living Earth always-on preview with a narrow luminous rim and faint city lights" width="29%">
+</div>
 
-With Android SDK Build Tools on PATH, run `python3 work/verify_wallpapers.py path/to/app.apk` on a packaged build. It checks compiled wallpaper metadata, thumbnail provider references, base shaders and DEX headers. To confirm the active component on the phone, use `adb shell dumpsys wallpaper`. A successful preview alone does not establish that Android accepted the wallpaper.
+The **preview time** slider explores today's light using your phone's time zone. It leaves your phone clock and active wallpaper alone. **Reset** returns to the present. Weather layers still use the latest cached observations.
 
-## Local Android build
+| Layer | What you see |
+| --- | --- |
+| Surface | Twelve NASA Blue Marble composites from 2004 blend across the year. Snow and vegetation show seasonal patterns. Night lights come from Black Marble. |
+| Sky | 8,920 HYG stars, an illustrated Milky Way and a phase-lit Moon. The Moon appears only when its orbit brings it into frame. Moonlight can still reach the oceans when it's offscreen. |
+| Atmosphere | Sunlight, relief, ocean reflections, cloud shadows and city light filtered through clouds. Cloud motion is estimated between infrared observations when available. |
+| Space weather | Optional NOAA OVATION aurora forecasts. Lightning flashes visualize regional storm density and do not represent individual observed strikes. |
+| Camera | Your location stays fixed or Earth turns once every 10, 20 or 60 minutes. Camera framing follows the phone's local time. Swiping launcher pages does not steer the globe. |
 
-Run `./work/package_local.sh` from the repository root with the decoded inputs in `work/{p1_ik,p2,p3,p4_ik,p4a_ik,p5_ik}`. This rebuilds `work/unified2_local` and packages the picker and engines together in a single APK. It uses apktool, Python 3, a JDK, zip, Android SDK Build Tools 36.0.0, platform android-37.0, and the existing Android debug keystore. Set `ANDROID_HOME`, `BUILD_TOOLS`, or `ANDROID_PLATFORM` to override the SDK defaults.
+Screenshots above are from the Earthlight app running on a Galaxy S26+ with Android 17. Lock and AOD images show in-app previews.
 
-The local app **Pixel Live Wallpapers 1–5** retains the package ID `com.pixel.livewallpapers.unified.test` so it can update the v1.1.5 test app signed by the same key. Keep it installed while using its wallpapers. The original release package remains independent.
+## Data and privacy
 
-## Repository Structure
+- **Location is optional.** Device mode requests a foreground approximate fix, rounds it to 0.1° and saves it on the phone. There is no continuous location tracking. Open-Meteo receives the selected coordinates for forecasts.
+- **Offline by design.** The globe, terrain, star catalog, lunar map, borders and seasonal imagery ship inside the APK. A bundled cloud map is available before the first satellite download.
+- **Network layers** use [EUMETView](https://view.eumetsat.int/) for clouds, [NOAA SWPC](https://www.swpc.noaa.gov/) for aurora forecasts, [NOAA nowCOAST](https://nowcoast.noaa.gov/) for lightning density and [Open-Meteo](https://open-meteo.com/) for local forecasts. Availability and freshness depend on the providers.
 
-- `work/picker_src/com/pixel/livewallpapers/unified/` - Original Java source for the Material You setter UI (`MainActivity`, `PixelCatalog`, `ThemePalette`, `PixelPhoneBadgeView`, `ThumbnailLoader`, `SliceHelper`, `WallpaperDetailSheet`).
-- `work/icon_src/` - Vector Adaptive Icon and Material You monochrome icon XMLs.
-- `work/build_unified_v2.py` - Master script to merge the standalone Pixel 1-5 engines, shade smali and XML layout references, remap `0x7f` resource IDs, isolate assets, and apply Mali/libGDX fixes.
+## Build from source
 
-Prebuilt APKs are not committed to the Git tree; see the **Releases** section for signed APK builds.
+Install JDK 17 or later compatible with Gradle 9.6.0, Android SDK Platform 37 and Android SDK Build Tools 37.0.0. Set `ANDROID_HOME` or open the project in Android Studio. The repository includes the Gradle wrapper and prepared Earth assets. No Pixel APKs or decoded resources are needed.
 
-## Sources and Upstream Ports
+```sh
+git clone https://github.com/shuknuk/Earthlight.git
+cd Earthlight
+./gradlew :app:assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
 
-This project combines original UI/build tooling with assets and engines sourced from the following community ports and research:
+The package is `com.shuknuk.earthlight`. A local debug build signed by a different key cannot update the published APK in place. It can coexist with Pixel Live Wallpapers.
 
-- **Pixel 1 (`WallpapersBReel`), Pixel 4 (`WallpapersBReel19`), Pixel 4a (`WallpapersBReel2020a`), Pixel 5 (`WallpapersBReel2020`)**: Community ports by iKirby (XDA Developers).
-- **Pixel 2 (`PixelWallpapers_6.0`) and Pixel 3 (`PixelWallpapers18` / U18)**: Community ports by Pranav Pandey (XDA Developers / APKMirror).
-- **Mali GPU and Modern Android LibGDX/Shader Fixes**: Patch methodology documented by `RodiAda/pixel-live-wallpapers-mali` (MIT).
+Run `./tools/check.sh` with Python 3 to test lunar positions, calendar boundaries, geographic masks and weather fields, build the release APK, run Android lint and check the packaged assets byte for byte. It also links the shaders if `glslangValidator` is installed.
 
-## Licensing and Disclaimers
+- [Android app and renderer](app/src/main/java/com/shuknuk/earthlight)
+- [GLSL and offline maps](app/src/main/assets/marvelous)
+- [Data preparation tools](tools) and [tests](tests)
 
-- **Original Code**: The custom setter UI (`work/picker_src/`), icon resources (`work/icon_src/`), and build/merge scripts (`work/*.py`) are licensed under the MIT License (see `LICENSE`).
-- **Google Proprietary Assets**: All live wallpaper rendering engines, shaders, native libraries (`libgdx.so`, `libgeswallpapers-jni.so`, `libwallpapers-breel-jni.so`, `libwallpapers-breel-2018-jni.so`), artwork, and strings belong to **Google LLC** and **B-Reel**. They are not covered by the MIT License and are not hosted in the Git source tree.
-- **No Affiliation**: This project is an independent, non-commercial community port for personal and educational use. It is not affiliated with, endorsed by, or supported by Google LLC.
+## Origins and credits
+
+Earthlight starts at **v2.0.0**. Its Git history preserves the original 24 commits and 17 version tags through [Starlight v1.7.2](https://github.com/shuknuk/pixel-live-wallpapers/releases/tag/v1.7.2). Those older tags describe the Pixel collection. [Pixel Live Wallpapers](https://github.com/shuknuk/pixel-live-wallpapers) still includes Marvelous Earth. The apps keep separate preferences and caches.
+
+Original code is [MIT licensed](LICENSE). Imagery and data retain their individual terms. See [data credits](app/src/main/assets/marvelous/CREDITS.txt) for NASA, LRO and David Nash's HYG catalog. The adapted star map is [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Additional credits include Natural Earth borders, SRTM15+ via GMT (Tozer et al., 2019), modified EUMETSAT data, Live Cloud Maps, NOAA and Open-Meteo.

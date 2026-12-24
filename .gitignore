@@ -1,27 +1,12 @@
-# Binaries, keystores, and decompiled proprietary APKs
+.gradle/
+.idea/
+*.iml
+build/
+local.properties
 *.apk
-*.apks
-*.xapk
+*.aab
 *.jks
 *.keystore
-*.dex
-*.class
 *.idsig
 .DS_Store
-
-# Decompiled / build directories
-work/p1/
-work/p1_ik/
-work/p2/
-work/p3/
-work/p4/
-work/p4_ik/
-work/p4a_ik/
-work/p5/
-work/p5_ik/
-work/p6/
-work/unified/
-work/unified2/
-work/picker_classes/
-work/picker_dex/
-work/unified2_local/
+__pycache__/

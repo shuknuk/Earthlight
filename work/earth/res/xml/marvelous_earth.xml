@@ -1,3 +1,0 @@
-<wallpaper xmlns:android="http://schemas.android.com/apk/res/android"
- android:thumbnail="@drawable/marvelous_earth" android:author="@string/earth_credit"
- android:description="@string/earth_about" />
