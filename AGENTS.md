@@ -22,13 +22,19 @@ The engine uses a dedicated libGDX DEX, shader compatibility patches and separat
 
 Marvelous Earth uses OpenGL ES 3, NASA Blue Marble and Black Marble imagery, EUMETView infrared maps with a Live Cloud Maps fallback, NOAA OVATION aurora forecasts and NOAA nowCOAST regional lightning density. Flashes are animated visualizations of density, not individual observed strikes. Open-Meteo supplies cached forecasts. Users may choose a city or request a foreground location fix, rounded to 0.1 degree for weather requests. Location is not continuously tracked. Cloud and lightning freshness depends on upstream availability.
 
+### Celestial v1.7.1 · shukdex/celestial
+
+- On a Galaxy S26+ running Android 17, v1.7.0 crashed after returning from Android preview and tapping Done. TextureView can call onSurfaceTextureDestroyed after onDetachedFromWindow cleared the old worker. Keep each texture’s render queue alive until the final swap completes, then release EGL, Surface and SurfaceTexture on its own queue before quitting.
+- Verified the signed v1.7.1 in-place update (16000701), picker and system preview return, Done, five repeated closes during unlock playback, Tokyo and saved device location, Aurora toggle, AOD while Dozing, First Light lock and unlock, and continued Home and Lock assignment. The process stayed alive and the preview threads exited after each close. All eight preset cities, all motion and Lock/AOD choices were exercised on v1.7.0. Long-term power use, a fresh permission flow, and live lunar disk visibility remain unverified.
+- Repeat the system preview → Back → Done → Home test and check the process ID and AndroidRuntime logs. The wallpaper service can restart automatically and hide a crash.
+
 ### Celestial v1.7.0 · shukdex/celestial
 
 - Both the picker and wallpaper use Celestial.java and Globe.java. Keep Greenwich sidereal rotation continuous. The approximate lunar orbit updates once per UTC minute, without a network request. The disk is true angular size and can be offscreen or behind Earth. Moonlight varies with phase, altitude and distance. Exposure is artistic. No eclipse shadows or lunar libration are simulated.
 - Star positions use HYG v4.0 (8,920 stars through magnitude 6.5), with approximate precession and a procedural Milky Way aligned to the Galactic plane. This replaces the old two synthetic star layers. Camera perspective drives the star motion. Preserve the early AOD return and First Light reveal.
 - Blend NASA 2004 monthly surface composites between successive 15ths UTC. Only two adjacent seasonal maps reside on the GPU. These are typical seasonal colors and snow, independent of the current satellite cloud layer. Texture units 0 and 10 hold these maps, 11 holds stars, 12 holds lunar albedo.
 - Regenerate offline assets with `python3 work/build_celestial.py <cache-directory>` using Pillow and NumPy. Include assets/marvelous/CREDITS.txt and keep the adapted star texture under CC BY-SA 4.0.
-- Run CelestialTest with assertions enabled for JPL Horizons comparisons and leap-year and December rollover checks. Desktop shader simulations covered January, July, moonlit night, full disk and crescent. Hardware testing is pending for v1.7.0, including preview memory use, AOD, unlock and sustained performance.
+- Run CelestialTest with assertions enabled for JPL Horizons comparisons and leap-year and December rollover checks. Desktop shader simulations covered January, July, moonlit night, full disk and crescent. See the v1.7.1 notes for subsequent device testing.
 
 ### First Light v1.6.2 · shukdex/first-light
 
