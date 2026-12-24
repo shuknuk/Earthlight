@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://shuknuk.github.io/Earthlight/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://shuknuk.github.io/Earthlight/images/og-preview.png</image:loc>
+      <image:title>Earthlight — Live Earth Wallpaper for Android</image:title>
+      <image:caption>Earthlight showing Earth at night with amber city lights and a green aurora oval.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://shuknuk.github.io/Earthlight/images/japan.png</image:loc>
+      <image:title>Tokyo in daylight on Earthlight</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://shuknuk.github.io/Earthlight/images/uslock.png</image:loc>
+      <image:title>First light lock screen preview</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://shuknuk.github.io/Earthlight/images/newyork.png</image:loc>
+      <image:title>New York night lights and NOAA aurora</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://shuknuk.github.io/Earthlight/images/times.png</image:loc>
+      <image:title>Earthlight Studio preview time scrubber</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://shuknuk.github.io/Earthlight/images/winter.png</image:loc>
+      <image:title>Seasonal winter midday preview</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://shuknuk.github.io/Earthlight/images/usaod.png</image:loc>
+      <image:title>Living Earth always-on display preview</image:title>
+    </image:image>
+  </url>
+</urlset>
